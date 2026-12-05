@@ -19,7 +19,7 @@
 
 - [x] 3.1 Add the Gemini step reusing `SYSTEM_PROMPT` and `GEMINI_BODY` from `build_workflow.py`, with Google's own error message kept, a 30 s timeout and one retry for 5xx errors. Verify with simulated replies that rejected records are dropped and errors are counted.
 - [x] 3.2 Add the matching step (design.md decision 4). Skip rows with `verified_by = person`; when several rows match, update none and list the case in the report. Verify with simulations: a single match updates one row; no match appends a row; a person-verified row is untouched; an ambiguous match updates nothing and is reported.
-- [ ] 3.3 Add the append branch for new rows (`found_via` set to the source, `verified = yes`, `verified_by = official`) and the update branch keyed on `row_number`. The update writes only the four verification columns, after checking that `headline` and `country` are unchanged. Verify in a by-hand n8n run against a copy of the sheet that only those columns change.
+- [x] 3.3 Add the append branch for new rows (`found_via` set to the source, `verified = yes`, `verified_by = official`) and the update branch keyed on `row_number`. The update writes only the four verification columns, after checking that `headline` and `country` are unchanged. Verify in a by-hand n8n run against a copy of the sheet that only those columns change.
 - [x] 3.4 Add the run report email: per source, records found, after the keyword gate, confirmed, rows added, rows verified and errors, plus the first error and any ambiguous matches. Verify with a simulated zero-result run that an email with all counts is produced.
 
 ## 4. Map and documentation
