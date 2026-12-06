@@ -36,8 +36,8 @@
 
 ## 5. Rollout
 
-- [ ] 5.1 Import the generated workflow into n8n and run it by hand for one past week. Verify each row it added or verified against the linked official record, and confirm the run report email arrived.
-- [ ] 5.2 Run catch-up batches back to 23 Oct 2026, then activate the schedule. Verify the next scheduled run's report email shows no source errors other than known watch-list failures.
+- [x] 5.1 Import the generated workflow into n8n and run it by hand for one past week. Verify each row it added or verified against the linked official record, and confirm the run report email arrived.
+- [x] 5.2 Run catch-up batches back to 23 Oct 2026, then activate the schedule. Verify the next scheduled run's report email shows no source errors other than known watch-list failures.
 
 ## Workflow follow-up
 
