@@ -49,7 +49,7 @@ CONFIG_CODE = """const cfg = {
   toDate: '',                 // catch-up batches only: last day to search, 'YYYY-MM-DD'. Leave '' for normal runs
   maxItemsPerRun: 60,         // cap on items sent to Gemini per run (stays well inside free-tier daily limits)
   confidenceThreshold: 0.6,   // minimum classifier confidence to log an action
-  model: 'gemini-flash-latest', // any Gemini model name from Google AI Studio
+  model: 'gemini-flash-lite-latest', // Flash Lite: free tier allows 15/min and 500/day (Flash: only 5/min and 20/day)
   // --------------------
   systemPrompt: %s
 };
