@@ -141,7 +141,7 @@ tier should be enough for at most 60 headlines a day.
 5. **Time zone:** in the workflow's **Settings**, confirm Europe/Madrid.
 6. **Test:** click **Execute workflow**, then check the output of **Classify with Gemini**:
    - "model not found": copy a current Flash model name from AI Studio into `model` in
-     the Config node (default `gemini-flash-latest`).
+     the Config node (default `gemini-flash-lite-latest`).
    - A run longer than the n8n plan allows: lower `maxItemsPerRun` in the Config node.
 7. **Activate** the workflow, and deactivate any older copy so rows aren't added twice.
 
