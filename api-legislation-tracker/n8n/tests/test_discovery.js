@@ -78,19 +78,25 @@ function claude(c, scenario) {
   return reply({ event_type: 'published', instrument_title: c.title, confidence: 0.85 });
 }
 
+// n8n's Code node sandbox has no browser or Node web globals, which plain Node.js does have.
+// Hide them while running node code, so a node that relies on one fails here as it would in n8n.
+const NOT_IN_N8N = ['URLSearchParams', 'URL', 'fetch', 'DOMParser', 'TextEncoder', 'TextDecoder', 'Buffer',
+  'setTimeout', 'setInterval', 'structuredClone', 'AbortController', 'atob', 'btoa', 'require', 'process'];
+const nodeFn = (params, body) => new Function(...params, ...NOT_IN_N8N, body);
+
 function simulate(scenario = 'main') {
   const out = {};
   const items = arr => arr.map(j => ({ json: j }));
   const text = s => ({ json: { data: s } });
   const run = (name, input = []) => {
     const $ = k => { if (!(k in out)) throw new Error(`node ${k} not executed`); return { all: () => out[k], first: () => out[k][0] }; };
-    out[name] = new Function('$', '$input', '$getWorkflowStaticData', code(name))($, { all: () => input }, () => ({}));
+    out[name] = nodeFn(['$', '$input', '$getWorkflowStaticData'], code(name))($, { all: () => input }, () => ({}));
     return out[name];
   };
   // Config with a catch-up window covering the fixtures; "today" pinned for repeatable deadline checks
   const cfgCode = code('Config').replace("fromDate: '',", "fromDate: '2025-06-01',").replace("toDate: '',", "toDate: '2026-12-11',")
     .replace('cfg.today = ymd(new Date());', `cfg.today = '${TODAY}';`);
-  out['Config'] = new Function('$', '$input', cfgCode)();
+  out['Config'] = nodeFn(['$', '$input'], cfgCode)();
   let sources = SOURCES();
   if (scenario === 'empty') sources = [];
   out['Read Sources'] = items(sources);

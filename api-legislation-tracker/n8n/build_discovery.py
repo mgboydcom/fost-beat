@@ -92,15 +92,17 @@ for (const s of sources) {
   let url = '', accept = 'application/json', kind = id;
   if (id === 'federal-register') {
     kind = 'federal_register';
-    const p = new URLSearchParams();
-    p.append('conditions[term]', (s.query || cfg.defaultQuery).replace(/ OR /g, ' | '));
-    p.append('conditions[publication_date][gte]', cfg.dayFrom);
-    p.append('conditions[publication_date][lte]', cfg.dayTo);
-    for (const t of ['RULE', 'PRORULE']) p.append('conditions[type][]', t);
-    p.append('per_page', '100');
-    p.append('order', 'oldest');
-    for (const f of ['document_number', 'title', 'abstract', 'publication_date', 'type', 'html_url', 'cfr_references']) p.append('fields[]', f);
-    url = 'https://www.federalregister.gov/api/v1/documents.json?' + p.toString();
+    // Built by hand: n8n's Code node has no URLSearchParams.
+    const p = [];
+    const add = (k, v) => p.push(enc(k) + '=' + enc(v));
+    add('conditions[term]', (s.query || cfg.defaultQuery).replace(/ OR /g, ' | '));
+    add('conditions[publication_date][gte]', cfg.dayFrom);
+    add('conditions[publication_date][lte]', cfg.dayTo);
+    for (const t of ['RULE', 'PRORULE']) add('conditions[type][]', t);
+    add('per_page', '100');
+    add('order', 'oldest');
+    for (const f of ['document_number', 'title', 'abstract', 'publication_date', 'type', 'html_url', 'cfr_references']) add('fields[]', f);
+    url = 'https://www.federalregister.gov/api/v1/documents.json?' + p.join('&');
   } else if (id === 'eurlex-terms') {
     kind = 'eurlex_terms';
     url = SPARQL + enc(PFX + `SELECT DISTINCT ?celex ?date ?title WHERE { ?w cdm:resource_legal_id_celex ?celex ; cdm:work_date_document ?date . ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language ${ENG} ; cdm:expression_title ?title . FILTER(${WINDOW}) FILTER(REGEX(STR(?title), "application programming interface|machine-readable|interoperab|structured format", "i")) } ORDER BY ?date LIMIT 200`);
