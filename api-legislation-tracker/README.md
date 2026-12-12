@@ -199,7 +199,7 @@ with an iframe:
 ```html
 <iframe src="https://mgboydcom.github.io/fost-beat/api-legislation-tracker/"
         title="API legislation tracker"
-        style="width:100%;height:1400px;border:0" loading="lazy"></iframe>
+        style="width:100%;height:1500px;border:0" loading="lazy"></iframe>
 ```
 
 A world map sits above the table. Each country is shaded by how many instruments of its own it
