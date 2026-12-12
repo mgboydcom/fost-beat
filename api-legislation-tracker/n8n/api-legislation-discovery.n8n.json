@@ -1,0 +1,1214 @@
+{
+  "name": "API legislation tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## API legislation tracker - setup\n\n1. **Config**: replace `CHANGE-ME@example.com` with the report address.\n2. **Classify with Claude** and **Classify again**: create a *Header Auth* credential. Name: `x-api-key`, Value: your Claude API key (Claude Console).\n3. **GovInfo search** and **Congress.gov bills**: the *Query Auth* credential from the moratorium tracker (Name `api_key`, value: api.data.gov key).\n4. The seven Google Sheets nodes: your Google account. In the three *Update* nodes, check *Column to match on* is `row_number`. **Email report**: Gmail.\n5. Test with **Execute workflow** (set `fromDate`/`toDate` in Config for a catch-up), then switch it to **Active**.\n\nRuns every 2 days at 08:00 Madrid time. Sources are rows on the Sources tab: switch one off with `active` = no.",
+        "height": 560,
+        "width": 640,
+        "color": 6
+      },
+      "id": "a02e6f9c-5910-41fe-bb46-01476247ddbc",
+      "name": "Setup notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -700
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 2,
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "60bb855f-16b9-47d2-bb46-273bf8a2825b",
+      "name": "Every 2 days 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = {\n  // ---- EDIT THESE ----\n  reportEmail: 'CHANGE-ME@example.com', // address that gets the run report\n  lookbackHours: 72,          // normal runs: how far back to search (runs are 48h apart)\n  fromDate: '',               // catch-up only: first day, 'YYYY-MM-DD'. Leave '' for normal runs\n  toDate: '',                 // catch-up only: last day, 'YYYY-MM-DD'. Leave '' for normal runs\n  maxItemsPerRun: 60,         // cap on records sent to Claude per run\n  applyThreshold: 0.8,        // official events at or above this confidence update instruments automatically\n  newsLanguage: 'hl=en-US&gl=US&ceid=US:en',\n  // --------------------\n  model: \"claude-haiku-5-5\",\n  // Terms a record must contain when its source cannot search full text. Never a bare \"API\":\n  // in regulations it often means active pharmaceutical ingredient or the American Petroleum Institute.\n  termsPattern: String.raw`\\b(application programming interfaces?|machine[- ]readable|interoperab\\w*|structured formats?)`,\n  defaultQuery: '\"application programming interface\" OR \"machine-readable\" OR interoperability',\n  systemPrompt: \"You classify government instruments for FOSTBeat's API legislation tracker.\\n\\nIn scope: laws, regulations, agency rules, regulator guidance and technical standards, anywhere in the world, that REQUIRE or RECOMMEND any of:\\n- api: application programming interfaces (system-to-system access, real-time data exchange through APIs)\\n- machine_readable: data published or submitted in machine-readable or structured formats (XML, XBRL, JSON, standard files)\\n- interoperability: interoperable data exchange between systems or organisations, including mandated data-sharing infrastructures and standards such as FHIR or Peppol\\n\\nOut of scope: rules specific to open banking or open finance (third-party access to bank or financial accounts); mark them in_scope false. Other finance rules, such as securities reporting formats, are in scope.\\n\\nCareful: in legal texts \\\"API\\\" often means \\\"active pharmaceutical ingredient\\\" or the \\\"American Petroleum Institute\\\". Those are not application programming interfaces.\\n\\nIndustries use ISIC Rev. 5 Divisions (two-digit codes). Choose the divisions whose businesses or bodies must comply. If an instrument applies to organisations in every industry (for example all taxpayers, all listed companies, all personal data processing), set cross_sector true and isic_divisions to an empty list. Do not list more than 8 divisions; if more would apply, use cross_sector.\\n\\nISIC Rev. 5 Divisions:\\n01 Crop and animal production, hunting and related service activities (section A)\\n02 Forestry and logging (section A)\\n03 Fishing and aquaculture (section A)\\n05 Mining of coal and lignite (section B)\\n06 Extraction of crude petroleum and natural gas (section B)\\n07 Mining of metal ores (section B)\\n08 Other mining and quarrying (section B)\\n09 Mining support service activities (section B)\\n10 Manufacture of food products (section C)\\n11 Manufacture of beverages (section C)\\n12 Manufacture of tobacco products (section C)\\n13 Manufacture of textiles (section C)\\n14 Manufacture of wearing apparel (section C)\\n15 Manufacture of leather and related products (section C)\\n16 Manufacture of wood and of products of wood and cork, except furniture; manufacture of articles of straw and plaiting materials (section C)\\n17 Manufacture of paper and paper products (section C)\\n18 Printing and reproduction of recorded media (section C)\\n19 Manufacture of coke and refined petroleum products (section C)\\n20 Manufacture of chemicals and chemical products (section C)\\n21 Manufacture of basic pharmaceutical products and pharmaceutical preparations (section C)\\n22 Manufacture of rubber and plastic products (section C)\\n23 Manufacture of other non-metallic mineral products (section C)\\n24 Manufacture of basic metals (section C)\\n25 Manufacture of fabricated metal products, except machinery and equipment (section C)\\n26 Manufacture of computer, electronic and optical products (section C)\\n27 Manufacture of electrical equipment (section C)\\n28 Manufacture of machinery and equipment n.e.c. (section C)\\n29 Manufacture of motor vehicles, trailers and semi-trailers (section C)\\n30 Manufacture of other transport equipment (section C)\\n31 Manufacture of furniture (section C)\\n32 Other manufacturing (section C)\\n33 Repair, maintenance and installation of machinery and equipment (section C)\\n35 Electricity, gas, steam and air conditioning supply (section D)\\n36 Water collection, treatment and supply (section E)\\n37 Sewerage (section E)\\n38 Waste collection, treatment and disposal, and recovery activities (section E)\\n39 Remediation and other waste management service activities (section E)\\n41 Construction of residential and non-residential buildings (section F)\\n42 Civil engineering (section F)\\n43 Specialized construction activities (section F)\\n46 Wholesale trade (section G)\\n47 Retail trade (section G)\\n49 Land transport and transport via pipelines (section H)\\n50 Water transport (section H)\\n51 Air transport (section H)\\n52 Warehousing and support activities for transportation (section H)\\n53 Postal and courier activities (section H)\\n55 Accommodation (section I)\\n56 Food and beverage service activities (section I)\\n58 Publishing activities (section J)\\n59 Motion picture, video and television programme production, sound recording and music publishing activities (section J)\\n60 Programming, broadcasting, news agency and other content distribution activities (section J)\\n61 Telecommunications (section K)\\n62 Computer programming, consultancy and related activities (section K)\\n63 Computing infrastructure, data processing, hosting, and other information service activities (section K)\\n64 Financial service activities, except insurance and pension funding (section L)\\n65 Insurance, reinsurance and pension funding, except compulsory social security (section L)\\n66 Activities auxiliary to financial service and insurance activities (section L)\\n68 Real estate activities (section M)\\n69 Legal and accounting activities (section N)\\n70 Activities of head offices; management consultancy activities (section N)\\n71 Architectural and engineering activities; technical testing and analysis (section N)\\n72 Scientific research and development (section N)\\n73 Activities of advertising, market research and public relations (section N)\\n74 Other professional, scientific and technical activities (section N)\\n75 Veterinary activities (section N)\\n77 Rental and leasing activities (section O)\\n78 Employment activities (section O)\\n79 Travel agency, tour operator, and other travel related activities (section O)\\n80 Investigation and security activities (section O)\\n81 Services to buildings and landscape activities (section O)\\n82 Office administrative, office support and other business support activities (section O)\\n84 Public administration and defence; compulsory social security (section P)\\n85 Education (section Q)\\n86 Human health activities (section R)\\n87 Residential care activities (section R)\\n88 Social work activities without accommodation (section R)\\n90 Arts creation and performing arts activities (section S)\\n91 Library, archives, museum and other cultural activities (section S)\\n92 Gambling and betting activities (section S)\\n93 Sports activities and amusement and recreation activities (section S)\\n94 Activities of membership organizations (section T)\\n95 Repair and maintenance of computers, personal and household goods, and motor vehicles and motorcycles (section T)\\n96 Personal service activities (section T)\\n97 Activities of households as employers of domestic personnel (section U)\\n98 Undifferentiated goods- and services-producing activities of private households for own use (section U)\\n99 Activities of extraterritorial organizations and bodies (section V)\\n\\nUse only facts you are confident about. Leave a field as an empty string when unsure, rather than guessing. Dates are YYYY-MM-DD or empty. Write the summary in one or two plain English sentences saying what the instrument requires about APIs, formats or interoperability, and of whom.\",\n  eventInstructions: \"This record was found by FOSTBeat's API legislation tracker. Decide whether it is an in-scope instrument, or a step in the life of one (proposed, consultation, adopted, published, entered into force, applies from, compliance deadline, amended, repealed, withdrawn, guidance issued, standard published). News articles count only if they report such a step; set event_type to what the article reports. If the record is about an instrument listed under \\\"Matched instrument\\\", describe the change to that instrument. Set status to the instrument's status after this event, or empty if unclear. event_date is the date of the step itself (YYYY-MM-DD), which may differ from the record's publication date.\",\n  outputSchema: {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"in_scope\", \"out_of_scope_reason\", \"event_type\", \"event_date\", \"instrument_title\", \"summary\", \"instrument_type\", \"obligation_types\", \"obligation_strength\", \"isic_divisions\", \"cross_sector\", \"country_codes\", \"status\", \"adopted_date\", \"in_force_date\", \"applies_from_date\", \"official_ids\", \"confidence\", \"reviewer_note\"], \"properties\": {\"in_scope\": {\"type\": \"boolean\"}, \"out_of_scope_reason\": {\"type\": \"string\"}, \"event_type\": {\"type\": \"string\", \"enum\": [\"proposed\", \"consultation\", \"adopted\", \"published\", \"entered_into_force\", \"applies_from\", \"compliance_deadline\", \"amended\", \"repealed\", \"withdrawn\", \"guidance_issued\", \"standard_published\", \"other\"]}, \"event_date\": {\"type\": \"string\"}, \"instrument_title\": {\"type\": \"string\"}, \"summary\": {\"type\": \"string\"}, \"instrument_type\": {\"type\": \"string\", \"enum\": [\"act\", \"regulation\", \"directive\", \"implementing_act\", \"delegated_act\", \"rule\", \"decree\", \"ordinance\", \"bill\", \"guidance\", \"policy\", \"technical_standard\", \"industry_standard\", \"other\"]}, \"obligation_types\": {\"type\": \"array\", \"items\": {\"type\": \"string\", \"enum\": [\"api\", \"machine_readable\", \"interoperability\"]}}, \"obligation_strength\": {\"type\": \"string\", \"enum\": [\"mandate\", \"recommend\", \"standard\"]}, \"isic_divisions\": {\"type\": \"array\", \"items\": {\"type\": \"string\", \"enum\": [\"01\", \"02\", \"03\", \"05\", \"06\", \"07\", \"08\", \"09\", \"10\", \"11\", \"12\", \"13\", \"14\", \"15\", \"16\", \"17\", \"18\", \"19\", \"20\", \"21\", \"22\", \"23\", \"24\", \"25\", \"26\", \"27\", \"28\", \"29\", \"30\", \"31\", \"32\", \"33\", \"35\", \"36\", \"37\", \"38\", \"39\", \"41\", \"42\", \"43\", \"46\", \"47\", \"49\", \"50\", \"51\", \"52\", \"53\", \"55\", \"56\", \"58\", \"59\", \"60\", \"61\", \"62\", \"63\", \"64\", \"65\", \"66\", \"68\", \"69\", \"70\", \"71\", \"72\", \"73\", \"74\", \"75\", \"77\", \"78\", \"79\", \"80\", \"81\", \"82\", \"84\", \"85\", \"86\", \"87\", \"88\", \"90\", \"91\", \"92\", \"93\", \"94\", \"95\", \"96\", \"97\", \"98\", \"99\"]}}, \"cross_sector\": {\"type\": \"boolean\"}, \"country_codes\": {\"type\": \"array\", \"items\": {\"type\": \"string\"}}, \"status\": {\"type\": \"string\", \"enum\": [\"\", \"proposed\", \"adopted\", \"in_force\", \"partly_applicable\", \"fully_applicable\", \"amended\", \"repealed\", \"withdrawn\", \"lapsed\"]}, \"adopted_date\": {\"type\": \"string\"}, \"in_force_date\": {\"type\": \"string\"}, \"applies_from_date\": {\"type\": \"string\"}, \"official_ids\": {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"celex\", \"federal_register_doc\", \"cfr_citation\", \"bill_number\", \"other\"], \"properties\": {\"celex\": {\"type\": \"string\"}, \"federal_register_doc\": {\"type\": \"string\"}, \"cfr_citation\": {\"type\": \"string\"}, \"bill_number\": {\"type\": \"string\"}, \"other\": {\"type\": \"string\"}}}, \"confidence\": {\"type\": \"number\"}, \"reviewer_note\": {\"type\": \"string\"}}},\n  // List prices per million tokens for claude-haiku-5-5 (prompts up to 100K tokens), for the cost estimate\n  prices: { input: 0.10, output: 0.50, cacheRead: 0.01, cacheWrite: 0.125 },\n};\nconst DAY = 24 * 3600 * 1000;\nconst ymd = d => d.toISOString().slice(0, 10);\nlet start, end;\nif (cfg.fromDate) {\n  start = new Date(cfg.fromDate + 'T00:00:00Z');\n  end = cfg.toDate ? new Date(new Date(cfg.toDate + 'T00:00:00Z').getTime() + DAY) : new Date();\n  if (isNaN(start) || isNaN(end) || start >= end) throw new Error('fromDate/toDate must be YYYY-MM-DD, with fromDate on or before toDate');\n} else {\n  end = new Date();\n  start = new Date(end.getTime() - cfg.lookbackHours * 3600 * 1000);\n}\ncfg.today = ymd(new Date());\ncfg.windowStart = start.toISOString();\ncfg.windowEnd = end.toISOString();\ncfg.dayFrom = ymd(start);\ncfg.dayTo = ymd(new Date(end.getTime() - 1));\ncfg.windowLabel = cfg.fromDate ? `${cfg.dayFrom} to ${cfg.dayTo}` : `the last ${cfg.lookbackHours} hours`;\nreturn [{ json: cfg }];"
+      },
+      "id": "e2cc06f3-55ab-4dac-b7cd-f6febfca0686",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sources"
+        },
+        "options": {}
+      },
+      "id": "43037add-d684-4482-82bb-54824508023f",
+      "name": "Read Sources",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        400,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Instruments"
+        },
+        "options": {}
+      },
+      "id": "547384c3-7369-4041-b09b-14e471aadcec",
+      "name": "Read Instruments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        600,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Events"
+        },
+        "options": {}
+      },
+      "id": "776a6bd7-e550-4f0e-92e2-d3e24e7643e5",
+      "name": "Read Events",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        800,
+        0
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// One request per active source row (GovInfo has its own node because it needs a credential).\nconst cfg = $('Config').first().json;\nconst yes = v => ['yes', 'true', '1'].includes(String(v || '').trim().toLowerCase());\nconst sources = $('Read Sources').all().map(i => i.json).filter(s => s.source_id && yes(s.active));\nconst instruments = $('Read Instruments').all().map(i => i.json);\nconst ids = r => { try { return JSON.parse(r.official_ids || '{}'); } catch (e) { return {}; } };\nconst celexes = [...new Set(instruments.map(r => ids(r).celex).filter(Boolean))];\nconst enc = encodeURIComponent;\nconst days = Math.max(1, Math.ceil((new Date(cfg.windowEnd) - new Date(cfg.windowStart)) / 86400000));\nconst SPARQL = 'https://publications.europa.eu/webapi/rdf/sparql?query=';\nconst D = d => `\"${d}\"^^<http://www.w3.org/2001/XMLSchema#date>`;\nconst PFX = 'PREFIX cdm: <http://publications.europa.eu/ontology/cdm#> ';\nconst ENG = '<http://publications.europa.eu/resource/authority/language/ENG>';\n// Legislation (sector 3) plus Commission guidance, communications and proposals (52…XC/DC/PC);\n// European Parliament resolutions (52…IP) and other preparatory papers are left out.\nconst WINDOW = `REGEX(STR(?celex), \"^(3|5[0-9]{4}(XC|DC|PC))\") && ?date >= ${D(cfg.dayFrom)} && ?date <= ${D(cfg.dayTo)}`;\nconst out = [];\nfor (const s of sources) {\n  const id = s.source_id;\n  let url = '', accept = 'application/json', kind = id;\n  if (id === 'federal-register') {\n    kind = 'federal_register';\n    const p = new URLSearchParams();\n    p.append('conditions[term]', (s.query || cfg.defaultQuery).replace(/ OR /g, ' | '));\n    p.append('conditions[publication_date][gte]', cfg.dayFrom);\n    p.append('conditions[publication_date][lte]', cfg.dayTo);\n    for (const t of ['RULE', 'PRORULE']) p.append('conditions[type][]', t);\n    p.append('per_page', '100');\n    p.append('order', 'oldest');\n    for (const f of ['document_number', 'title', 'abstract', 'publication_date', 'type', 'html_url', 'cfr_references']) p.append('fields[]', f);\n    url = 'https://www.federalregister.gov/api/v1/documents.json?' + p.toString();\n  } else if (id === 'eurlex-terms') {\n    kind = 'eurlex_terms';\n    url = SPARQL + enc(PFX + `SELECT DISTINCT ?celex ?date ?title WHERE { ?w cdm:resource_legal_id_celex ?celex ; cdm:work_date_document ?date . ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language ${ENG} ; cdm:expression_title ?title . FILTER(${WINDOW}) FILTER(REGEX(STR(?title), \"application programming interface|machine-readable|interoperab|structured format\", \"i\")) } ORDER BY ?date LIMIT 200`);\n    accept = 'application/sparql-results+json';\n  } else if (id === 'eurlex-related') {\n    kind = 'eurlex_related';\n    if (!celexes.length) continue;     // nothing tracked with a CELEX number yet\n    url = SPARQL + enc(PFX + `SELECT DISTINCT ?celex ?date ?title ?base ?rel WHERE { VALUES ?base { ${celexes.map(c => `\"${c}\"`).join(' ')} } ?b cdm:resource_legal_id_celex ?bc . FILTER(STR(?bc) = ?base) { ?w cdm:resource_legal_based_on_resource_legal ?b . BIND(\"based_on\" AS ?rel) } UNION { ?w cdm:resource_legal_amends_resource_legal ?b . BIND(\"amends\" AS ?rel) } ?w cdm:resource_legal_id_celex ?celex ; cdm:work_date_document ?date . FILTER(${WINDOW}) OPTIONAL { ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language ${ENG} ; cdm:expression_title ?title . } } ORDER BY ?date LIMIT 200`);\n    accept = 'application/sparql-results+json';\n  } else if (id.startsWith('legislation-gov-uk')) {\n    kind = 'legislation_gov_uk';\n    url = 'https://www.legislation.gov.uk/all/data.feed?text=' + enc(s.query || '\"application programming interface\"');\n    accept = 'application/atom+xml';\n  } else if (s.method === 'news_query') {\n    kind = 'news';\n    url = `https://news.google.com/rss/search?q=${enc((s.query || cfg.defaultQuery) + ' when:' + days + 'd')}&${cfg.newsLanguage}`;\n    accept = 'application/rss+xml';\n  } else {\n    continue;                          // govinfo-bills has its own node; unknown ids are ignored\n  }\n  out.push({ json: { source_id: id, kind, url, accept, row_number: s.row_number } });\n}\nreturn out.length ? out : [{ json: { _none: true, url: 'https://www.federalregister.gov/api/v1/agencies.json', accept: 'application/json' } }];"
+      },
+      "id": "db3da774-b0bc-4f84-8424-a9aa26ce9215",
+      "name": "Build source requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "={{ $json.accept }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "78269a28-8d69-4dda-b4e6-61235563ade5",
+      "name": "Fetch sources",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// GovInfo bills search (full text), only when its source row is active.\nconst cfg = $('Config').first().json;\nconst yes = v => ['yes', 'true', '1'].includes(String(v || '').trim().toLowerCase());\nconst s = $('Read Sources').all().map(i => i.json).find(r => r.source_id === 'govinfo-bills');\nconst active = !!(s && yes(s.active));\nconst terms = (s && s.query) || '\"application programming interface\" OR \"machine-readable\" OR interoperability';\nconst body = JSON.stringify({ query: `collection:BILLS AND (${terms}) AND publishdate:range(${cfg.dayFrom},${cfg.dayTo})`,\n  pageSize: 100, offsetMark: '*', sorts: [{ field: 'publishdate', sortOrder: 'ASC' }] });\nreturn [{ json: { active, body, row_number: s ? s.row_number : null } }];"
+      },
+      "id": "024259be-08f4-43aa-bb0c-7f47eaaa0d91",
+      "name": "GovInfo request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.active ? 'POST' : 'GET' }}",
+        "url": "={{ $json.active ? 'https://api.govinfo.gov/search' : 'https://api.govinfo.gov/collections' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.active ? $json.body : '{}' }}",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "524d1f73-bca6-4cfb-ad48-2a13874c56ac",
+      "name": "GovInfo search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1600,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Congress.gov lookup per bill found by GovInfo (several text versions of a bill become one).\nconst req = $('GovInfo request').first().json;\nlet results = [];\ntry {\n  const j = $('GovInfo search').first().json;\n  const body = typeof j.data === 'string' ? JSON.parse(j.data) : j;\n  results = req.active ? (body.results || []) : [];\n} catch (e) { results = []; }\nconst seen = new Set();\nconst out = [];\nfor (const r of results) {\n  const m = /^BILLS-(\\d+)([a-z]+?)(\\d+)[a-z]+$/.exec(r.packageId || '');\n  if (!m || seen.has(m[1] + m[2] + m[3])) continue;\n  seen.add(m[1] + m[2] + m[3]);\n  out.push({ json: { congress: m[1], type: m[2], number: m[3], title: r.title || '', dateIssued: r.dateIssued || '',\n    url: `https://api.congress.gov/v3/bill/${m[1]}/${m[2]}/${m[3]}?format=json` } });\n}\nreturn out.length ? out : [{ json: { _none: true, url: 'https://api.congress.gov/v3/bill?limit=1&format=json' } }];"
+      },
+      "id": "4f28ae8b-6e4f-4317-a827-bbe4a5069a2f",
+      "name": "Federal bills",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 60000
+        }
+      },
+      "id": "b629ca94-d508-4bc0-a429-df3bed985cf1",
+      "name": "Congress.gov bills",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads every source's response, keeps records in the window that match the terms (a source's own\n// full-text search counts), skips URLs already logged, matches official ids to instruments and builds\n// one Claude request per record. Every item carries the run's per-source statistics.\nconst cfg = $('Config').first().json;\nconst lc = s => String(s || '').trim().toLowerCase();\nconst termsRe = new RegExp(cfg.termsPattern, 'i');\nconst inWindow = d => !!d && d >= cfg.dayFrom && d <= cfg.dayTo;\nconst stats = {};\nconst st = (id, row) => (stats[id] = stats[id] || { found: 0, passed: 0, already_logged: 0, sent: 0, events: 0, not_in_scope: 0, error: '', row_number: row || null });\nconst fail = (id, msg) => { if (!stats[id].error) stats[id].error = String(msg).slice(0, 300); };\nconst asText = item => {\n  const j = (item && item.json) || {};\n  if (j.error && typeof j.data !== 'string') return { error: j.error.message || j.error.description || JSON.stringify(j.error) };\n  return { body: typeof j.data === 'string' ? j.data : JSON.stringify(j) };\n};\nconst asJson = s => { try { return { v: JSON.parse(s) }; } catch (e) { return { error: 'unreadable response: ' + String(s).slice(0, 120) }; } };\nconst decode = s => String(s || '').replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, '$1').replace(/<[^>]+>/g, ' ')\n  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&#39;|&apos;/g, \"'\").replace(/&nbsp;/g, ' ')\n  .replace(/&amp;/g, '&').replace(/\\s+/g, ' ').trim();\nconst tag = (x, t) => { const m = x.match(new RegExp(`<${t}(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)</${t}>`)); return m ? decode(m[1]) : ''; };\nconst ymd = s => { const d = new Date(s); return isNaN(d) ? '' : d.toISOString().slice(0, 10); };\nconst eurlexUrl = c => `https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:${c}`;\nconst records = [];\nconst add = (r) => { stats[r.source_id].found++; if (inWindow(r.date)) records.push(r); };\n\nconst reqs = $('Build source requests').all().map(i => i.json);\nconst resps = $('Fetch sources').all();\nreqs.forEach((q, i) => {\n  if (q._none) return;\n  st(q.source_id, q.row_number);\n  const t = asText(resps[i]);\n  if (t.error) { fail(q.source_id, t.error); return; }\n  const base = { source_id: q.source_id, kind: q.kind };\n  if (q.kind === 'federal_register') {\n    const p = asJson(t.body);\n    if (p.error || !Array.isArray(p.v.results)) { fail(q.source_id, p.error || JSON.stringify(p.v.errors || p.v).slice(0, 200)); return; }\n    for (const d of p.v.results) {\n      const cfr = (d.cfr_references || [])[0];\n      add({ ...base, source_kind: 'official_api', found_via: 'federal_register', title: d.title || '', summary: d.abstract || '',\n        url: d.html_url, official_url: d.html_url, date: d.publication_date, matched_by: 'source_search',\n        ids: { federal_register_doc: d.document_number || '', cfr_citation: cfr ? `${cfr.title} CFR ${cfr.part}` : '' } });\n    }\n  } else if (q.kind === 'eurlex_terms' || q.kind === 'eurlex_related') {\n    const p = asJson(t.body);\n    if (p.error || !p.v.results) { fail(q.source_id, p.error || 'no results in SPARQL response'); return; }\n    for (const b of p.v.results.bindings || []) {\n      const celex = b.celex.value, rel = b.rel && b.rel.value, related = b.base && b.base.value;\n      if (!/^(3|5\\d{4}(XC|DC|PC))/.test(celex)) continue;   // same rule as the query: no Parliament resolutions\n      add({ ...base, source_kind: 'official_api', found_via: 'eurlex',\n        title: (b.title && b.title.value) || `CELEX ${celex} (${rel === 'amends' ? 'amends' : 'based on'} ${related})`,\n        summary: '', url: eurlexUrl(celex), official_url: eurlexUrl(celex), date: String(b.date.value).slice(0, 10),\n        matched_by: q.kind === 'eurlex_related' ? 'tracked_change' : 'title', ids: { celex }, related_celex: related || '', relation: rel || '' });\n    }\n  } else if (q.kind === 'legislation_gov_uk') {\n    if (!/<feed[\\s>]/.test(t.body)) { fail(q.source_id, 'not an Atom feed: ' + t.body.slice(0, 120)); return; }\n    for (const e of t.body.match(/<entry>[\\s\\S]*?<\\/entry>/g) || []) {\n      const id = tag(e, 'id').replace(/^http:/, 'https:');\n      add({ ...base, source_kind: 'official_site', found_via: 'legislation_gov_uk', title: tag(e, 'title'), summary: tag(e, 'summary'),\n        url: id, official_url: id, date: ymd(tag(e, 'updated') || tag(e, 'published')), matched_by: 'source_search', ids: {} });\n    }\n  } else if (q.kind === 'news') {\n    if (!/<rss[\\s>]/.test(t.body)) { fail(q.source_id, 'not an RSS feed: ' + t.body.slice(0, 120)); return; }\n    for (const it of t.body.match(/<item>[\\s\\S]*?<\\/item>/g) || []) {\n      add({ ...base, source_kind: 'news', found_via: 'news', title: tag(it, 'title'), summary: tag(it, 'description'),\n        url: tag(it, 'link'), official_url: '', date: ymd(tag(it, 'pubDate')), matched_by: 'source_search', ids: {} });\n    }\n  }\n});\n\n// GovInfo bills, with Congress.gov's latest action\nconst gq = $('GovInfo request').first().json;\nif (gq.active) {\n  st('govinfo-bills', gq.row_number);\n  const g = asText($('GovInfo search').first());\n  const gp = g.error ? { error: g.error } : asJson(g.body);\n  if (gp.error) fail('govinfo-bills', gp.error);\n  else if (gp.v.error) fail('govinfo-bills', `${gp.v.error.code || ''} ${gp.v.error.message || ''}`.trim());\n  const bills = $('Federal bills').all().map(i => i.json);\n  const answers = $('Congress.gov bills').all();\n  const TYPE = { hr: 'H.R.', s: 'S.', hjres: 'H.J.Res.', sjres: 'S.J.Res.', hconres: 'H.Con.Res.', sconres: 'S.Con.Res.', hres: 'H.Res.', sres: 'S.Res.' };\n  bills.forEach((b, i) => {\n    if (b._none) return;\n    const c = asText(answers[i]);\n    const bill = (!c.error && (asJson(c.body).v || {}).bill) || {};\n    if (c.error) fail('govinfo-bills', 'Congress.gov: ' + c.error);\n    const la = bill.latestAction || {};\n    const url = bill.legislationUrl || `https://www.congress.gov/bill/${b.congress}th-congress/${b.type === 's' ? 'senate' : 'house'}-bill/${b.number}`;\n    add({ source_id: 'govinfo-bills', kind: 'govinfo_bills', source_kind: 'official_api', found_via: 'govinfo',\n      title: bill.title || b.title, summary: la.text ? `Latest action (${la.actionDate}): ${la.text}` : '', url, official_url: url,\n      date: la.actionDate || b.dateIssued, matched_by: 'source_search',\n      ids: { bill_number: `${TYPE[b.type] || b.type.toUpperCase()} ${b.number} (${b.congress}th)` } });\n  });\n}\n\n// Instruments by official identifier\nconst norm = s => lc(s).replace(/[^a-z0-9]/g, '');\nconst index = new Map();\nfor (const r of $('Read Instruments').all().map(i => i.json)) {\n  let o = {};\n  try { o = JSON.parse(r.official_ids || '{}'); } catch (e) {}\n  for (const [k, v] of Object.entries(o)) if (v) index.set(k + ':' + norm(v), r);\n  if (r.official_url) index.set('url:' + lc(r.official_url), r);\n}\nconst findInstrument = rec => {\n  if (rec.related_celex) return index.get('celex:' + norm(rec.related_celex)) || null;\n  for (const k of ['celex', 'federal_register_doc', 'cfr_citation', 'bill_number']) {\n    if (rec.ids[k] && index.get(k + ':' + norm(rec.ids[k]))) return index.get(k + ':' + norm(rec.ids[k]));\n  }\n  return (rec.official_url && index.get('url:' + lc(rec.official_url))) || null;\n};\n\nconst logged = new Set($('Read Events').all().map(i => lc(i.json.source_url)).filter(Boolean));\nconst seen = new Set();\nconst gated = [];\nfor (const r of records) {\n  const passes = r.matched_by === 'source_search' || r.matched_by === 'tracked_change' || termsRe.test(r.title + ' ' + r.summary);\n  if (!passes) continue;\n  stats[r.source_id].passed++;\n  if (logged.has(lc(r.url)) || seen.has(lc(r.url))) { stats[r.source_id].already_logged++; continue; }\n  seen.add(lc(r.url));\n  gated.push(r);\n}\ngated.sort((a, b) => String(a.date).localeCompare(String(b.date)));   // oldest first: a capped catch-up continues where it stopped\nconst limited = gated.slice(0, cfg.maxItemsPerRun);\nconst meta = { _stats: stats, _notChecked: gated.length - limited.length };\nconst out = limited.map(r => {\n  stats[r.source_id].sent++;\n  const inst = findInstrument(r);\n  const prompt = [\n    `Record found by: ${r.found_via} (${r.source_kind === 'news' ? 'news' : 'official source'})`,\n    `Title: ${r.title}`, `Date: ${r.date}`, `URL: ${r.url}`,\n    `Details: ${String(r.summary || '').slice(0, 1500)}`,\n    `Official identifiers: ${JSON.stringify(r.ids)}`,\n    inst ? `\\nMatched instrument: ${inst.title} (${inst.instrument_id}); status ${inst.status}; obligation types ${inst.obligation_types}` : '',\n    r.related_celex ? `This act ${r.relation === 'amends' ? 'amends' : 'is based on'} the matched instrument (CELEX ${r.related_celex}).` : '',\n    '', cfg.eventInstructions,\n  ].filter(x => x !== null).join('\\n');\n  const requestBody = JSON.stringify({ model: cfg.model, max_tokens: 4096, cache_control: { type: 'ephemeral' },\n    system: cfg.systemPrompt, messages: [{ role: 'user', content: prompt }],\n    output_config: { effort: 'low', format: { type: 'json_schema', schema: cfg.outputSchema } } });\n  return { json: { ...r, instrument_id: inst ? inst.instrument_id : '', requestBody, ...meta } };\n});\nreturn out.length ? out : [{ json: { _none: true, ...meta } }];"
+      },
+      "id": "6ef1dc2e-c494-4dd4-b026-0fa0ec982222",
+      "name": "Normalise & filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json._none ? 'GET' : 'POST' }}",
+        "url": "={{ $json._none ? 'https://api.anthropic.com/v1/models' : 'https://api.anthropic.com/v1/messages' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json._none ? '{}' : $json.requestBody }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1500
+            }
+          },
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "6aecc623-00eb-421e-b541-2c5a898ba2a1",
+      "name": "Classify with Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// The API's own error bodies are kept, so n8n's built-in retry never fires. Calls that failed with a\n// server error (5xx, including 529 \"overloaded\") are sent once more, after a pause.\nconst cands = $('Normalise & filter').all().map(i => i.json);\nconst out = [];\n$('Classify with Claude').all().forEach((a, idx) => {\n  const j = a.json || {};\n  // Claude API errors arrive as { type: 'error', error: { type: 'overloaded_error' | 'api_error' | ... } };\n  // n8n's own network errors carry a numeric code.\n  const apiType = j.type === 'error' && j.error ? j.error.type : '';\n  const httpCode = Number((j.error && (j.error.httpCode || j.error.code)) || 0);\n  const serverError = ['overloaded_error', 'api_error'].includes(apiType) || httpCode >= 500;\n  if (cands[idx] && !cands[idx]._none && serverError) out.push({ json: { idx, requestBody: cands[idx].requestBody } });\n});\nreturn out.length ? out : [{ json: { _none: true } }];"
+      },
+      "id": "1ee2e429-97b7-4fe8-bd9f-103992020a52",
+      "name": "Claude retries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json._none ? 'GET' : 'POST' }}",
+        "url": "={{ $json._none ? 'https://api.anthropic.com/v1/models' : 'https://api.anthropic.com/v1/messages' }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json._none ? '{}' : $json.requestBody }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 15000
+            }
+          },
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "f76a6c79-ea2a-4b75-ba3d-72a4e23429fe",
+      "name": "Classify again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2800,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns Claude's answers into pending events (out-of-scope records are counted, not logged).\nconst cfg = $('Config').first().json;\nconst cands = $('Normalise & filter').all().map(i => i.json);\nconst answers = $('Classify with Claude').all().map(i => i.json || {});\nconst retried = $('Claude retries').all();\n$('Classify again').all().forEach((a, k) => { const r = retried[k] && retried[k].json; if (r && !r._none) answers[r.idx] = a.json || {}; });\nconst meta = cands[0] || {};\nconst stats = JSON.parse(JSON.stringify(meta._stats || {}));\nconst DATE = /^\\d{4}-\\d{2}-\\d{2}$/;\nconst usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };\nlet claudeErrors = 0, firstClaudeError = '', unreadable = 0, notInScope = 0;\nconst out = [];\nconst rand = () => Math.random().toString(36).slice(2, 8).padEnd(6, '0');\ncands.forEach((c, idx) => {\n  if (c._none) return;\n  const a = answers[idx] || {};\n  if (a.type === 'error' || a.error) {\n    claudeErrors++;\n    if (!firstClaudeError) { const e = a.error || {}; firstClaudeError = [e.type, e.message || e.description].filter(Boolean).join(': ').slice(0, 400); }\n    return;\n  }\n  for (const k of Object.keys(usage)) usage[k] += Number((a.usage || {})[k] || 0);\n  if (a.stop_reason !== 'end_turn') { unreadable++; return; }\n  let g;\n  try { g = JSON.parse((a.content || []).filter(b => b.type === 'text').map(b => b.text).join('')); } catch (e) { unreadable++; return; }\n  if (!g.in_scope) { notInScope++; stats[c.source_id].not_in_scope++; return; }\n  const changes = {};\n  for (const k of ['status', 'adopted_date', 'in_force_date', 'applies_from_date']) if (g[k] && (k === 'status' || DATE.test(g[k]))) changes[k] = g[k];\n  if (g.summary) changes.summary = g.summary;\n  if (c.official_url) changes.official_url = c.official_url;\n  const proposal = c.instrument_id ? '' :\n    `Proposed new instrument: ${g.instrument_type}; ${g.obligation_strength}; ${(g.obligation_types || []).join(', ')}; ` +\n    `ISIC ${g.cross_sector ? 'cross-sector' : (g.isic_divisions || []).join(', ')}; countries ${(g.country_codes || []).join(', ')}`;\n  stats[c.source_id].events++;\n  out.push({ json: { _kind: 'event',\n    event_id: `ev-${cfg.today.replace(/-/g, '')}-${rand()}`,\n    instrument_id: c.instrument_id || '',\n    candidate_title: c.instrument_id ? '' : (g.instrument_title || c.title),\n    event_type: g.event_type,\n    event_date: DATE.test(g.event_date) ? g.event_date : c.date,\n    description: (g.summary || c.title).slice(0, 500),\n    source_url: c.url, source_kind: c.source_kind, source_id: c.source_id, found_via: c.found_via,\n    detected_date: cfg.today, confidence: Number(g.confidence) || 0,\n    proposed_changes: JSON.stringify(changes),\n    review_status: 'pending',\n    review_note: [g.reviewer_note, proposal].filter(Boolean).join(' | ').slice(0, 500),\n    applied_date: '' } });\n});\nconst p = cfg.prices;\nconst costUsd = (usage.input_tokens * p.input + usage.output_tokens * p.output + usage.cache_read_input_tokens * p.cacheRead + usage.cache_creation_input_tokens * p.cacheWrite) / 1e6;\nout.push({ json: { _kind: 'meta', stats, claudeErrors, firstClaudeError, unreadable, notInScope, usage, costUsd,\n  notChecked: meta._notChecked || 0, windowLabel: cfg.windowLabel } });\nreturn out;"
+      },
+      "id": "38933bcd-c2d6-49d2-aae8-289583eef788",
+      "name": "Decide events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json._kind === 'event').map(i => { const { _kind, ...row } = i.json; return { json: row }; });"
+      },
+      "id": "e91541ae-a58a-43de-9fa0-f08c2ad20096",
+      "name": "New events only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Events"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "8d1035d7-963a-428e-8e21-46826249dce3",
+      "name": "Append events",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3400,
+        -200
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Events"
+        },
+        "options": {}
+      },
+      "id": "45df6e46-c071-4eaa-9cb3-07caded3dd42",
+      "name": "Re-read events",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3200,
+        100
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Applies pending events: official, matched, confident events update their instrument (status only\n// moves forward; person-checked classification and summaries are never overwritten); everything else\n// goes to review. Then next deadlines are recalculated.\nconst cfg = $('Config').first().json;\nconst today = cfg.today;\nconst lc = s => String(s || '').trim().toLowerCase();\nconst DATE = /^\\d{4}-\\d{2}-\\d{2}$/;\nconst ORDER = ['proposed', 'adopted', 'in_force', 'partly_applicable', 'fully_applicable'];\nconst ANYTIME = ['amended', 'repealed', 'withdrawn', 'lapsed'];\nconst instRows = $('Read Instruments').all().map(i => i.json).filter(r => r.row_number);\nconst evRows = $('Re-read events').all().map(i => i.json).filter(r => r.row_number);\nconst meta = $('Decide events').all().map(i => i.json).find(x => x._kind === 'meta') || {};\nconst byId = new Map(instRows.map(r => [r.instrument_id, r]));\nconst changes = new Map();          // instrument row_number -> changed fields\nconst change = inst => { if (!changes.has(inst.row_number)) changes.set(inst.row_number, {}); return changes.get(inst.row_number); };\nconst cur = (inst, k) => { const c = changes.get(inst.row_number); return c && k in c ? c[k] : inst[k]; };\nconst eventStatus = new Map(evRows.map(r => [r.row_number, lc(r.review_status)]));\nconst eventUpdates = [], applied = [], review = [];\n\nfor (const ev of evRows.filter(r => lc(r.review_status) === 'pending')) {\n  const inst = byId.get(ev.instrument_id);\n  const toReview = why => {\n    eventUpdates.push({ row_number: ev.row_number, review_status: 'needs_review',\n      review_note: [ev.review_note, why].filter(Boolean).join(' | ').slice(0, 500) });\n    eventStatus.set(ev.row_number, 'needs_review');\n    review.push({ event_id: ev.event_id, title: ev.candidate_title || (inst && inst.title) || ev.description, url: ev.source_url, why });\n  };\n  if (!ev.instrument_id || !inst) { toReview('no matching instrument'); continue; }\n  if (!['official_api', 'official_site'].includes(lc(ev.source_kind))) { toReview('not an official source: check and apply by hand'); continue; }\n  if (!(Number(ev.confidence) >= cfg.applyThreshold)) { toReview(`confidence ${ev.confidence || 'missing'} is below ${cfg.applyThreshold}`); continue; }\n  let pc = {};\n  try { pc = JSON.parse(ev.proposed_changes || '{}'); } catch (e) {}\n  const d = DATE.test(ev.event_date) ? ev.event_date : '';\n  const implied = { proposed: 'proposed_date', adopted: 'adopted_date', entered_into_force: 'in_force_date', applies_from: 'applies_from_date' };\n  if (d && implied[ev.event_type] && !pc[implied[ev.event_type]]) pc[implied[ev.event_type]] = d;\n  const c = change(inst);\n  const notes = [];\n  if (pc.status) {\n    const now = lc(cur(inst, 'status')), next = lc(pc.status);\n    if (next !== now && (ANYTIME.includes(next) || ORDER.indexOf(next) > ORDER.indexOf(now))) c.status = next;\n  }\n  for (const k of ['proposed_date', 'adopted_date', 'in_force_date', 'applies_from_date']) {\n    if (pc[k] && DATE.test(pc[k]) && !cur(inst, k)) c[k] = pc[k];\n  }\n  if (pc.official_url && !cur(inst, 'official_url')) c.official_url = pc.official_url;\n  const person = lc(cur(inst, 'verified_by')) === 'person';\n  if (person && pc.summary && pc.summary.trim() !== String(cur(inst, 'summary') || '').trim()) {\n    notes.push('proposed summary differs from the person-checked one; summary left unchanged');\n  }\n  const urls = String(cur(inst, 'source_urls') || '').split(';').map(s => s.trim()).filter(Boolean);\n  if (ev.source_url && !urls.includes(ev.source_url) && ev.source_url !== cur(inst, 'official_url')) {\n    urls.push(ev.source_url);\n    c.source_urls = urls.join('; ');\n  }\n  c.last_changed_date = today;\n  c.last_change_event_id = ev.event_id;\n  c.last_change_source_url = ev.source_url;\n  if (!person) { c.verified = 'yes'; c.verified_by = 'official'; }\n  if (notes.length) {\n    eventUpdates.push({ row_number: ev.row_number, review_status: 'needs_review', applied_date: today,\n      review_note: [ev.review_note, ...notes].filter(Boolean).join(' | ').slice(0, 500) });\n    eventStatus.set(ev.row_number, 'needs_review');\n    review.push({ event_id: ev.event_id, title: inst.title, url: ev.source_url, why: notes.join('; ') });\n  } else {\n    eventUpdates.push({ row_number: ev.row_number, review_status: 'applied', applied_date: today });\n    eventStatus.set(ev.row_number, 'applied');\n  }\n  applied.push({ instrument_id: inst.instrument_id, title: inst.short_name || inst.title, url: ev.source_url,\n    fields: Object.keys(c).filter(k => !['last_changed_date', 'last_change_event_id', 'last_change_source_url', 'verified', 'verified_by'].includes(k)) });\n}\n\n// Next deadline: earliest applied applies_from / compliance_deadline event dated today or later\nconst deadlineTypes = ['applies_from', 'compliance_deadline'];\nfor (const inst of instRows) {\n  if (!changes.has(inst.row_number) && !inst.next_deadline_date) continue;\n  const next = evRows\n    .filter(e => e.instrument_id === inst.instrument_id && eventStatus.get(e.row_number) === 'applied'\n      && deadlineTypes.includes(e.event_type) && DATE.test(e.event_date) && e.event_date >= today)\n    .sort((a, b) => a.event_date.localeCompare(b.event_date))[0];\n  const date = next ? next.event_date : '', label = next ? String(next.description || '').slice(0, 120) : '';\n  if (date !== String(inst.next_deadline_date || '') || label !== String(inst.next_deadline_label || '')) {\n    const c = change(inst);\n    c.next_deadline_date = date;\n    c.next_deadline_label = label;\n  }\n}\n\nconst out = [];\nfor (const u of eventUpdates) out.push({ json: { _kind: 'event_update', ...u } });\nfor (const [row, c] of changes) if (Object.keys(c).length) out.push({ json: { _kind: 'instrument_update', row_number: row, ...c } });\nfor (const [id, s] of Object.entries(meta.stats || {})) {\n  if (s.row_number) out.push({ json: { _kind: 'source_update', row_number: s.row_number, last_checked_date: today, last_error: s.error || '' } });\n}\nout.push({ json: { _kind: 'report', meta, applied, review, instrumentsChanged: [...changes.values()].filter(c => Object.keys(c).length).length } });\nreturn out;"
+      },
+      "id": "2ffb4f98-f681-4fac-b10f-1b632661e161",
+      "name": "Apply changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3400,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json._kind === 'event_update').map(i => { const { _kind, ...row } = i.json; return { json: row }; });"
+      },
+      "id": "86b15adb-2030-4989-a9cc-1c8d109b1054",
+      "name": "Event updates only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Events"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "review_status",
+              "displayName": "review_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_note",
+              "displayName": "review_note",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "applied_date",
+              "displayName": "applied_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d83a2acf-4961-419d-8463-59361d74c383",
+      "name": "Update events",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3800,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json._kind === 'instrument_update').map(i => { const { _kind, ...row } = i.json; return { json: row }; });"
+      },
+      "id": "4b07f503-8b3e-46c9-94e1-3fde34610c54",
+      "name": "Instrument updates only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Instruments"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "proposed_date",
+              "displayName": "proposed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "adopted_date",
+              "displayName": "adopted_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "in_force_date",
+              "displayName": "in_force_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "applies_from_date",
+              "displayName": "applies_from_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "official_url",
+              "displayName": "official_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "source_urls",
+              "displayName": "source_urls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_changed_date",
+              "displayName": "last_changed_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_change_event_id",
+              "displayName": "last_change_event_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_change_source_url",
+              "displayName": "last_change_source_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified",
+              "displayName": "verified",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "verified_by",
+              "displayName": "verified_by",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "next_deadline_date",
+              "displayName": "next_deadline_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "next_deadline_label",
+              "displayName": "next_deadline_label",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7ff7e974-8b61-4bb3-b202-e72935bcce50",
+      "name": "Update instruments",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3800,
+        60
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().filter(i => i.json._kind === 'source_update').map(i => { const { _kind, ...row } = i.json; return { json: row }; });"
+      },
+      "id": "6f7f5613-eb50-49de-94f5-3c2fccd775c0",
+      "name": "Source updates only",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sources"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "last_checked_date",
+              "displayName": "last_checked_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "last_error",
+              "displayName": "last_error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false,
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "01e191dc-7a54-4448-b6e4-593879878f51",
+      "name": "Update sources",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3800,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// One email per run: per-source counts, what was applied (with sources), what needs review, errors.\nconst all = $input.all().map(i => i.json);\nconst rep = all.find(r => r._kind === 'report') || {};\nconst m = rep.meta || {};\nlet appended = 0;\ntry { appended = $('Append events').all().length; } catch (e) { appended = 0; }\nconst esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst rows = Object.entries(m.stats || {}).map(([id, s]) =>\n  `<tr><td>${esc(id)}</td><td>${s.found}</td><td>${s.passed}</td><td>${s.already_logged}</td><td>${s.sent}</td><td>${s.events}</td><td>${esc(s.error)}</td></tr>`).join('');\nconst list = (title, items) => items.length ? `<p><b>${title}</b></p><ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>` : '';\nconst applied = rep.applied || [], review = rep.review || [];\nconst errors = Object.values(m.stats || {}).filter(s => s.error).length + (m.claudeErrors ? 1 : 0);\nconst html = `\n  <p>Searched ${esc(m.windowLabel)}. ${appended} new event(s) logged; ${applied.length} applied automatically; ${review.length} waiting for review; ${rep.instrumentsChanged || 0} instrument row(s) updated.</p>\n  <table style=\"border-collapse:collapse;font-family:sans-serif;font-size:13px\" border=\"1\" cellpadding=\"5\">\n    <tr style=\"background:#bba4ff\"><th>Source</th><th>Records</th><th>Matched terms</th><th>Already logged</th><th>Sent to Claude</th><th>Events</th><th>Error</th></tr>${rows}</table>\n  <p style=\"font-size:12px;color:#555\">Claude: ${m.claudeErrors || 0} error(s)${m.firstClaudeError ? ' (first: ' + esc(m.firstClaudeError) + ')' : ''}; ${m.notInScope || 0} record(s) judged out of scope; ${m.unreadable || 0} unreadable answer(s); estimated cost $${Number(m.costUsd || 0).toFixed(4)}.${m.notChecked ? ` <b>${m.notChecked} record(s) not checked</b>: maxItemsPerRun reached; rerun with a shorter date range.` : ''}</p>\n  ${list('Applied automatically', applied.map(a => `${esc(a.title)}: ${esc(a.fields.join(', ') || 'source added')} (<a href=\"${esc(a.url)}\">source</a>)`))}\n  ${list('Needs review', review.map(r => `${esc(r.title)} - ${esc(r.why)} (<a href=\"${esc(r.url)}\">source</a>)`))}`;\nreturn [{ json: {\n  subject: `API legislation tracker: ${appended} new, ${applied.length} applied, ${review.length} to review${errors ? `, ${errors} error(s)` : ''}`,\n  html,\n} }];"
+      },
+      "id": "a8561eb6-92fe-44ec-8d1f-b0b235e2d818",
+      "name": "Build report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Config').first().json.reportEmail }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "899383e9-11a0-4438-be0a-5d7be97b379d",
+      "name": "Email report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        3800,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "Every 2 days 08:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Read Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Sources": {
+      "main": [
+        [
+          {
+            "node": "Read Instruments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Instruments": {
+      "main": [
+        [
+          {
+            "node": "Read Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Events": {
+      "main": [
+        [
+          {
+            "node": "Build source requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build source requests": {
+      "main": [
+        [
+          {
+            "node": "Fetch sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch sources": {
+      "main": [
+        [
+          {
+            "node": "GovInfo request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GovInfo request": {
+      "main": [
+        [
+          {
+            "node": "GovInfo search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GovInfo search": {
+      "main": [
+        [
+          {
+            "node": "Federal bills",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Federal bills": {
+      "main": [
+        [
+          {
+            "node": "Congress.gov bills",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Congress.gov bills": {
+      "main": [
+        [
+          {
+            "node": "Normalise & filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise & filter": {
+      "main": [
+        [
+          {
+            "node": "Classify with Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify with Claude": {
+      "main": [
+        [
+          {
+            "node": "Claude retries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude retries": {
+      "main": [
+        [
+          {
+            "node": "Classify again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify again": {
+      "main": [
+        [
+          {
+            "node": "Decide events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide events": {
+      "main": [
+        [
+          {
+            "node": "New events only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Re-read events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New events only": {
+      "main": [
+        [
+          {
+            "node": "Append events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-read events": {
+      "main": [
+        [
+          {
+            "node": "Apply changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply changes": {
+      "main": [
+        [
+          {
+            "node": "Event updates only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Instrument updates only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Source updates only",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Build report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Event updates only": {
+      "main": [
+        [
+          {
+            "node": "Update events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instrument updates only": {
+      "main": [
+        [
+          {
+            "node": "Update instruments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source updates only": {
+      "main": [
+        [
+          {
+            "node": "Update sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build report": {
+      "main": [
+        [
+          {
+            "node": "Email report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid"
+  },
+  "pinData": {},
+  "meta": {}
+}

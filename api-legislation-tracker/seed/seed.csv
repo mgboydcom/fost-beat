@@ -1,0 +1,86 @@
+instrument,jurisdiction,sector,obligation,obligation_type,found_in,link,note,scope
+Data Act (Regulation (EU) 2023/2854),EU,IoT / connected products,mandate,API,deck + ECS map,,access-by-design obligation from 12 Sep 2026,in
+European Health Data Space Regulation,EU,health,mandate,API; interoperability,deck + ECS map,,European EHR Exchange Format interfaces,in
+Deforestation Regulation (EUDR) - TRACES NT API,EU,trade / supply chain,mandate,API,deck,,API is the filing route for due diligence statements,in
+eFTI Regulation (electronic freight transport information),EU,transport,mandate,API,deck,,certified API-based eFTI platforms from 2027,in
+VAT in the Digital Age (ViDA),EU,tax / e-invoicing,mandate,API; machine-readable,deck,,intra-EU B2B e-invoicing via Peppol from 2030,in
+Ecodesign for Sustainable Products Regulation (Digital Product Passport),EU,manufacturing / products,mandate,API; machine-readable,deck + ECS map,,DPP data access through an API; standards due 2026,in
+Cyber Resilience Act,EU,manufacturing / cybersecurity,recommend,API,deck + ECS map,,secure API interfaces in reporting obligations,in
+Second Payment Services Directive (PSD2),EU,finance / open banking,mandate,API,landscape + ECS map,https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A32015L2366,landscape lists it under BE,out: open banking / open finance (covered by accelerator.platformable.com)
+eInvoicing (B2G),Czechia,tax / e-invoicing,mandate,API; machine-readable,landscape,https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing+in+Czech+Republic,link is the EU eInvoicing page,in
+Health IT Interoperability Governance Regulation (GIGV),Germany,health,mandate,API; interoperability,landscape,https://kodjin.com/blog/fhir-in-germany/,link is a vendor blog,in
+Social Code Book V (SGB V),Germany,health,mandate,API; interoperability,landscape,https://www.gesetze-im-internet.de/sgb_5/index.html,,in
+Hospital Future Act (KHZG),Germany,health,mandate,API; interoperability,landscape,https://kodjin.com/blog/fhir-in-germany/,link is a vendor blog,in
+VAT Act amendment - KSeF national e-invoicing,Poland,tax / e-invoicing,mandate,API; machine-readable,deck,,,in
+JPK VAT (SAF-T),Poland,tax,mandate,API; machine-readable,landscape,https://www.podatki.gov.pl/jednolity-plik-kontrolny/jpk-vat-z-deklaracja/jpk-vat-z-deklaracja-info/,,in
+Immediate Supply of Information (SII),Spain,tax,mandate,API; machine-readable,landscape,https://www.iota-tax.org/news/new-system-spain-immediate-supply-information-vat,link is a news item,in
+Data (Use and Access) Act 2025,United Kingdom,cross-sector / smart data,mandate,API,deck,,,in
+NHS FHIR UK Core / GP Connect standards,United Kingdom,health,mandate,API; interoperability,deck,,"technical standard, not legislation",in
+"Digital Markets, Competition and Consumers Act 2024",United Kingdom,digital platforms / retail,mandate,API,deck,,conduct requirements can require API access,in
+Open Banking (CMA Retail Banking Market Investigation Order 2017),United Kingdom,finance / open banking,mandate,API,landscape,https://www.openbanking.org.uk/regulatory/,landscape entry has no description,out: open banking / open finance (covered by accelerator.platformable.com)
+Making Tax Digital for VAT,United Kingdom,tax,mandate,API; machine-readable,landscape,https://www.gov.uk/government/publications/vat-notice-70022-making-tax-digital-for-vat,,in
+CMS Interoperability and Prior Authorization Final Rule (CMS-0057-F),United States,health,mandate,API; interoperability,both,https://www.federalregister.gov/documents/2024/02/08/2024-00895/medicare-and-medicaid-programs-patient-protection-and-affordable-care-act-advancing-interoperability,landscape has it 3 times (incl. an entry named 'h'),in
+21st Century Cures Act (information blocking / FHIR API),United States,health,mandate,API; interoperability,landscape,https://kpitechservices.com/blogs/fhir-api-mandates-2024-navigating-rules-regulations,link is a vendor blog,in
+"FFIEC Architecture, Infrastructure, and Operations booklet",United States,finance,recommend,API,landscape,https://afsaonline.org/wp-content/uploads/2021/07/AIO-IT-Booklet.pdf,supervisory guidance,in
+DoD Application Programming Interface (API) technical guidance,United States,government,recommend,API,landscape,https://www.cto.mil/wp-content/uploads/2023/11/API-Guide-2023.pdf,,in
+Rede Nacional de Dados em Saude (RNDS) decree,Brazil,health,mandate,API; interoperability,deck,,FHIR-based public API catalogue,in
+NF-e / NFC-e / NFS-e / MDF-e fiscal documents,Brazil,tax / e-invoicing / retail,mandate,API; machine-readable,deck,,,in
+Open Banking / Open Finance (BCB/CMN joint resolution),Brazil,finance / open banking,mandate,API,landscape,https://www.bcb.gov.br/content/config/Documents/Open_Banking_CMN_BCB_Joint_Resolution_1_2020.pdf,,out: open banking / open finance (covered by accelerator.platformable.com)
+CFDI electronic invoicing,Mexico,tax / e-invoicing,mandate,API; machine-readable,deck,,,in
+"Fintech Law, Article 76",Mexico,finance / open banking,mandate,API,landscape,https://www.whitecase.com/insight-alert/secondary-regulations-relating-standardized-application-programming-interfaces-api,landscape entry has no description,out: open banking / open finance (covered by accelerator.platformable.com)
+SII electronic invoicing,Chile,tax / e-invoicing,mandate,API; machine-readable,deck,,,in
+"CGST Rules, Rule 48 (e-invoicing via IRP)",India,tax / e-invoicing,mandate,API; machine-readable,deck,,,in
+ZATCA e-invoicing Phase 2 technical regulations,Saudi Arabia,tax / e-invoicing,mandate,API; machine-readable,deck,,,in
+FTA Audit File (FAF),United Arab Emirates,tax,mandate,API; machine-readable,landscape,https://tax.gov.ae/FTATacsoft5Cms/DataFolder/Files/Pdf/requirement-document-for-tax-accounting-software.pdf,,in
+Guidance - Application Programming Interfaces (APIs) in ADGM,United Arab Emirates (ADGM),finance,recommend,API,landscape,https://www.adgm.com/documents/legal-framework/guidance-and-policy/fsra/adgm-fsra-guidance-on-api-14102019.pdf,regulator guidance; written for open banking/finance APIs - check,out: open banking / open finance (covered by accelerator.platformable.com)
+e-invoicing (MyInvois),Malaysia,tax / e-invoicing,mandate,API; machine-readable,deck,,deck groups Malaysia and Singapore,in
+InvoiceNow (Peppol e-invoicing),Singapore,tax / e-invoicing,mandate,API; machine-readable,deck,,,in
+BSP Memorandum M-2022-016 (API security controls),Philippines,finance,recommend,API,landscape,https://www.bsp.gov.ph/Regulations/Issuances/2022/M-2022-016.pdf,landscape has no country,in
+Health Legislation Amendment (Modernising My Health Record - Sharing by Default) Act 2025,Australia,health,mandate,API; interoperability,deck,,,in
+Competition and Consumer (Consumer Data Right) Rules 2020,Australia,"cross-sector (banking, energy, telecoms)",mandate,API,landscape,https://www.accc.gov.au/focus-areas/consumer-data-right-cdr-0,,in
+Customer and Product Data Act (Consumer Data Right),New Zealand,"cross-sector (banking first, then other sectors)",mandate,API,landscape,https://www.mbie.govt.nz/business-and-employment/business/competition-regulation-and-policy/consumer-data-right/,landscape has 2 entries (CDR + Bill),in
+Universal Commerce Protocol (UCP),Global,retail,standard,standard,deck,https://ucp.dev/,industry standard,in
+UnifiedPOS (UPOS),Global,retail,standard,standard,deck,https://www.omg.org/spec/UPOS,industry standard,in
+GS1 Global Product Classification (GPC),Global,retail,standard,standard,deck,https://www.gs1.org/standards/gpc/how-gpc-works,industry standard,in
+MQTT,Global,manufacturing / IoT,standard,standard,deck,https://mqtt.org/use-cases/#manufacturing,industry standard,in
+ISO 10303 (STEP),Global,manufacturing,standard,standard,deck,https://www.iso.org/standard/83105.html,industry standard,in
+Catena-X,Global,automotive,standard,standard,deck,https://catena-x.net/,industry standard,in
+Open Data Directive (Directive (EU) 2019/1024) and High-Value Datasets Implementing Regulation (EU) 2023/138,EU,public sector data,mandate,API,ECS map,,dynamic data and high-value datasets must be available via APIs; verify articles,in
+Digital Markets Act (Regulation (EU) 2022/1925),EU,digital platforms,mandate,API,ECS map,,"gatekeeper interoperability and real-time data portability (Art. 6(7), 6(9)-(10)); verify",in
+Digital Services Act (Regulation (EU) 2022/2065) - researcher data access,EU,digital platforms,mandate,API,ECS map,,Art. 40 data access and its delegated act; verify whether APIs are specified,in
+eIDAS 2.0 / European Digital Identity Wallet (Regulation (EU) 2024/1183),EU,digital identity,mandate,API,ECS map,,wallet interfaces and protocols set in implementing acts; verify,in
+Interoperable Europe Act (Regulation (EU) 2024/903),EU,public sector,recommend,interoperability,ECS map,,interoperability assessments for public-sector systems; verify API language,in
+Batteries Regulation (Regulation (EU) 2023/1542) - battery passport,EU,manufacturing / products,mandate,API; machine-readable,ECS map,,"digital battery passport, like the DPP; verify API requirement",in
+Data Governance Act (Regulation (EU) 2022/868),EU,data sharing,mandate,interoperability,ECS map,,data intermediaries; no explicit API mandate found yet,in
+"GDPR (Regulation (EU) 2016/679), Art. 20 data portability",EU,cross-sector,mandate,machine-readable,ECS map,,"machine-readable portability, not an API mandate as such",in
+Alternative Fuels Infrastructure Regulation (AFIR) (EU) 2023/1804,EU,energy / transport,mandate,API,gap,,charge-point operators share static and dynamic data with national access points; to verify,in
+"ITS Directive delegated regulation on multimodal travel information (EU) 2017/1926, and revised ITS Directive (EU) 2023/2661",EU,transport,mandate,API,gap,,travel and traffic data via national access points; to verify,in
+Short-Term Rental Regulation (EU) 2024/1028,EU,travel / platforms,mandate,API,gap,,platforms send activity data machine-to-machine to a single digital entry point; to verify,in
+Implementing Regulation (EU) 2023/1162 on access to metering and consumption data,EU,energy,mandate,API,gap,,interoperability rules under the Electricity Directive; to verify,in
+Single Digital Gateway Regulation (EU) 2018/1724 and Once-Only Technical System (Implementing Regulation (EU) 2022/1463),EU,public sector,mandate,interoperability,gap,,evidence exchange between authorities; to verify,in
+GDS API technical and data standards / Technology Code of Practice,United Kingdom,public sector,recommend,API,gap,,government guidance; to verify,in
+"ONC HTI-1 Final Rule (certified health IT, standardized FHIR API criterion)",United States,health,mandate,API; interoperability,gap,,complements the Cures Act row; to verify,in
+"CMS Interoperability and Patient Access Final Rule (CMS-9115-F, 2020)",United States,health,mandate,API; interoperability,gap,,earlier rule than CMS-0057-F; to verify,in
+Trusted Exchange Framework and Common Agreement (TEFCA),United States,health,recommend,API; interoperability,gap,,voluntary framework under the Cures Act; to verify,in
+Electronic Data Exchange in Healthcare Act (Wegiz),Netherlands,health,mandate,interoperability,gap,,standardised electronic exchange; to verify,in
+Ayushman Bharat Digital Mission (ABDM) health data standards,India,health,recommend,API; interoperability,gap,,national FHIR-based health APIs; to verify,in
+e-Way Bill system (CGST Rule 138),India,tax / logistics,mandate,API; machine-readable,gap,,API access for generating e-way bills; to verify,in
+"B2B e-invoicing and e-reporting reform (Finance Law, via approved platforms)",France,tax / e-invoicing,mandate,API; machine-readable,gap,,phased from 2026; to verify,in
+B2B e-invoicing (Growth Opportunities Act),Germany,tax / e-invoicing,mandate,API; machine-readable,gap,,phased from 2025; to verify,in
+Mandatory B2B e-invoicing via Peppol,Belgium,tax / e-invoicing,mandate,API; machine-readable,gap,,from 2026; to verify,in
+Sistema di Interscambio (SdI) / FatturaPA e-invoicing,Italy,tax / e-invoicing,mandate,API; machine-readable,gap,,to verify,in
+"Online Invoice System (real-time invoice reporting, RTIR)",Hungary,tax / e-invoicing,mandate,API; machine-readable,gap,,to verify,in
+VeriFactu invoicing system requirements (Royal Decree 1007/2023),Spain,tax / e-invoicing,mandate,API; machine-readable,gap,,to verify,in
+myDATA electronic books,Greece,tax / e-invoicing,mandate,API; machine-readable,gap,,to verify,in
+"OPEN Government Data Act (Title II, Foundations for Evidence-Based Policymaking Act 2018)",United States,public sector data,mandate,machine-readable,gap,,federal data open and machine-readable by default; to verify,in
+Hospital Price Transparency rule (45 CFR Part 180),United States,health,mandate,machine-readable,gap,,hospitals publish standard charges as a machine-readable file; to verify,in
+Transparency in Coverage rule (2020),United States,health,mandate,machine-readable,gap,,health plans publish machine-readable price files; to verify,in
+INSPIRE Directive 2007/2/EC (spatial data infrastructure),EU,public sector data / geospatial,mandate,interoperability; API,gap,,interoperable spatial data and network services; to verify,in
+Corporate Sustainability Reporting Directive (CSRD) - ESRS digital tagging,EU,sustainability reporting,mandate,machine-readable,gap,,"sustainability statements in a machine-readable, tagged format; to verify",in
+Directive on Open Government,Canada,public sector data,mandate,machine-readable,gap,,federal open data in machine-readable formats; to verify,in
+Data Availability and Transparency Act 2022,Australia,public sector data,mandate,interoperability,gap,,government data-sharing scheme; to verify,in
+National Data Sharing and Accessibility Policy (NDSAP) 2012,India,public sector data,recommend,machine-readable,gap,,open government data in machine-readable formats; to verify,in
+Act on Promotion of the Provision and Use of Public Data (2013),South Korea,public sector data,mandate,machine-readable; API,gap,,public data provided in open formats and APIs; to verify,in
+SEC Inline XBRL requirements (Regulation S-T and related rules),United States,securities reporting,mandate,machine-readable,gap,,financial statements and cover pages filed as Inline XBRL; to verify,in
+"European Single Electronic Format (ESEF), Delegated Regulation (EU) 2019/815",EU,securities reporting,mandate,machine-readable,gap,,annual financial reports in XHTML with iXBRL tagging; to verify,in
+Financial Data Transparency Act 2022,United States,financial regulation,mandate,machine-readable; interoperability,gap,,common machine-readable data standards for financial regulators' collections; to verify,in
