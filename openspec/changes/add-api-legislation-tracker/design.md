@@ -112,6 +112,8 @@ Tested in December 2026: the Federal Register's full-text search found 18 Novemb
 
 Query 2 returned 4 acts based on the Data Act, including Commission Recommendation 32026H2394 (29 Oct 2026).
 
+Both queries keep legislation (CELEX sector 3) and Commission guidance, communications and proposals (`52…XC`, `52…DC`, `52…PC`). European Parliament resolutions (`52…IP`) also cite the GDPR and the Data Act as a legal basis, but they are not changes to the act, so they are left out.
+
 ### 4. Matching by official identifiers
 An event matches an instrument by, in order: CELEX number; Federal Register document number or CFR citation; bill number; then exact `official_url`. Titles are never used for automatic matching. Anything unmatched becomes a candidate for review. This avoids the name-matching problems seen in the moratorium tracker.
 

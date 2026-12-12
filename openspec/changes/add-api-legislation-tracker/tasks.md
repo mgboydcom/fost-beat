@@ -15,14 +15,14 @@
 
 ## 3. Discovery workflow
 
-- [ ] 3.1 Write `n8n/lib.py` with the self-contained helpers: Claude request node (headers, structured output, effort `low`, error capture, a 5xx/529 retry step), run-report formatting, and sheet append/update nodes. Verify that it imports cleanly and that a unit test builds each helper's node JSON.
-- [ ] 3.2 Write `n8n/build_discovery.py` with:
+- [x] 3.1 Write `n8n/lib.py` with the self-contained helpers: Claude request node (headers, structured output, effort `low`, error capture, a 5xx/529 retry step), run-report formatting, and sheet append/update nodes. Verify that it imports cleanly and that a unit test builds each helper's node JSON.
+- [x] 3.2 Write `n8n/build_discovery.py` with:
   - the Config node: report address placeholder, window of the last 72 hours or `fromDate`/`toDate`, `maxItemsPerRun`, confidence threshold 0.8, keyword patterns;
   - a schedule every 2 days at 08:00 Madrid;
   - nodes that read the Sources tab and the Instruments and Events tabs.
 
   Verify the generated JSON parses and every Code node compiles.
-- [ ] 3.3 Add the source branches:
+- [x] 3.3 Add the source branches:
   - Federal Register (documents API, term query, date range);
   - EUR-Lex Cellar SPARQL (acts adopted or published in the window);
   - GovInfo + Congress.gov;
@@ -30,15 +30,15 @@
   - Google News RSS per `news_query` source row.
 
   Each branch normalises records to `{source_id, title, summary, url, date, official_ids, source_kind}`. Verify with recorded responses saved in `n8n/tests/fixtures/`, one per source.
-- [ ] 3.4 Add the keyword filter, with no bare "API". Verify with a recorded Federal Register pharmaceutical rule that is filtered out and a FHIR API rule that passes.
-- [ ] 3.5 Add classification with Claude Haiku 5.5 and the matching step (official ids, then `official_url`). Unmatched records become candidates; URLs already in Events are skipped. Verify with simulated Claude replies: a matched event, a candidate, a duplicate URL that is skipped, and an out-of-scope reply that is not logged.
-- [ ] 3.6 Add the append to Events (all `pending`) and the run report, which is sent even when nothing is found. Verify with simulated runs that the report shows per-source counts and the first Claude error.
+- [x] 3.4 Add the keyword filter, with no bare "API". Records a source found by its own full-text search (or as a change to a tracked EU act) pass; others need the terms in the title or summary. Verify that a title-only record about "API manufacturers" is filtered out and that every recorded Federal Register full-text match passes.
+- [x] 3.5 Add classification with Claude Haiku 5.5 and the matching step (official ids, then `official_url`). Unmatched records become candidates; URLs already in Events are skipped. Verify with simulated Claude replies: a matched event, a candidate, a duplicate URL that is skipped, and an out-of-scope reply that is not logged.
+- [x] 3.6 Add the append to Events (all `pending`) and the run report, which is sent even when nothing is found. Verify with simulated runs that the report shows per-source counts and the first Claude error.
 
 ## 4. Apply step
 
-- [ ] 4.1 Add the apply step after discovery. Official events that are matched and at or above the threshold update status, dates, `official_url`, `source_urls`, `last_changed_date`, `last_change_event_id` and `last_change_source_url`, and set `verified_by` `official` unless it is `person`. Everything else becomes `needs_review` with a note. Verify each event-application scenario in `n8n/tests/test_discovery.js`.
-- [ ] 4.2 Add the forward-only status rule and the protection for person-verified classification fields. Verify the "late news of an earlier stage" and "person-checked classification" scenarios.
-- [ ] 4.3 Add the next-deadline recalculation and its write-back. Verify the "several deadlines" and "deadline passes" scenarios.
+- [x] 4.1 Add the apply step after discovery. Official events that are matched and at or above the threshold update status, dates, `official_url`, `source_urls`, `last_changed_date`, `last_change_event_id` and `last_change_source_url`, and set `verified_by` `official` unless it is `person`. Everything else becomes `needs_review` with a note. Verify each event-application scenario in `n8n/tests/test_discovery.js`.
+- [x] 4.2 Add the forward-only status rule and the protection for person-verified classification fields. Verify the "late news of an earlier stage" and "person-checked classification" scenarios.
+- [x] 4.3 Add the next-deadline recalculation and its write-back. Verify the "several deadlines" and "deadline passes" scenarios.
 
 ## 5. Public table page
 

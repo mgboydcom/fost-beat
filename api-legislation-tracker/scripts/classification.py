@@ -97,3 +97,36 @@ def cost(usage):
     return ((usage.get("input_tokens", 0) * PRICE_IN + usage.get("output_tokens", 0) * PRICE_OUT
              + usage.get("cache_read_input_tokens", 0) * PRICE_CACHE_READ
              + usage.get("cache_creation_input_tokens", 0) * PRICE_CACHE_WRITE) / 1_000_000)
+
+
+# Structured output for one record found by the discovery workflow.
+EVENT_CLASSIFICATION = {
+    "type": "object", "additionalProperties": False,
+    "required": ["in_scope", "out_of_scope_reason", "event_type", "event_date", "instrument_title", "summary",
+                 "instrument_type", "obligation_types", "obligation_strength", "isic_divisions", "cross_sector",
+                 "country_codes", "status", "adopted_date", "in_force_date", "applies_from_date",
+                 "official_ids", "confidence", "reviewer_note"],
+    "properties": {
+        "in_scope": {"type": "boolean"},
+        "out_of_scope_reason": {"type": "string"},
+        "event_type": {"type": "string", "enum": list(D["event"]["properties"]["event_type"]["enum"])},
+        "event_date": {"type": "string"},
+        "instrument_title": {"type": "string"},
+        "summary": {"type": "string"},
+        "instrument_type": {"type": "string", "enum": _enum("instrument_type")},
+        "obligation_types": {"type": "array", "items": {"type": "string", "enum": _enum("obligation_type")}},
+        "obligation_strength": {"type": "string", "enum": _enum("obligation_strength")},
+        "isic_divisions": {"type": "array", "items": {"type": "string", "enum": _enum("isic_division")}},
+        "cross_sector": {"type": "boolean"},
+        "country_codes": {"type": "array", "items": {"type": "string"}},
+        "status": {"type": "string", "enum": [""] + _enum("status")},
+        "adopted_date": {"type": "string"},
+        "in_force_date": {"type": "string"},
+        "applies_from_date": {"type": "string"},
+        "official_ids": OFFICIAL_IDS,
+        "confidence": {"type": "number"},
+        "reviewer_note": {"type": "string"},
+    },
+}
+
+EVENT_INSTRUCTIONS = """This record was found by FOSTBeat's API legislation tracker. Decide whether it is an in-scope instrument, or a step in the life of one (proposed, consultation, adopted, published, entered into force, applies from, compliance deadline, amended, repealed, withdrawn, guidance issued, standard published). News articles count only if they report such a step; set event_type to what the article reports. If the record is about an instrument listed under "Matched instrument", describe the change to that instrument. Set status to the instrument's status after this event, or empty if unclear. event_date is the date of the step itself (YYYY-MM-DD), which may differ from the record's publication date."""
