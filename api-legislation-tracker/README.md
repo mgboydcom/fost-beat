@@ -138,9 +138,12 @@ Messages API, with a JSON schema for the reply, so every answer can be read with
 2. In n8n, create a **Header Auth** credential: Name `x-api-key`, Value the key.
 3. Use it in the **Classify with Claude** and **Classify again** nodes.
 
-**Cost:** about $0.0005 per record at list prices ($0.10 per million input tokens, $0.50 per
-million output tokens). A run sends at most 60 records (`maxItemsPerRun` in Config), official sources before news, so a run
-costs at most about 3 cents. The run report shows the estimated cost of each run.
+**Cost:** about $0.001 per record at list prices ($0.10 per million input tokens, $0.50 per
+million output tokens); the first real run (60 records) cost $0.051. A run sends at most 60
+records (`maxItemsPerRun` in Config), official sources before news, so a run costs at most about
+6 cents. A 30-day catch-up can find more than 60 records: the report then says how many were not
+checked; raise `maxItemsPerRun` for that run (150 costs about 15 cents) and set it back afterwards.
+The run report shows the estimated cost of each run.
 
 The seed script uses the same model. It reads the key from `ANTHROPIC_API_KEY`:
 
