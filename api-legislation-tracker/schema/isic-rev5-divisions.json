@@ -1,0 +1,465 @@
+{
+ "source": "United Nations, International Standard Industrial Classification of All Economic Activities (ISIC), Revision 5, Broad and Detailed structure",
+ "url": "https://unsdsna.azure-api.net/files/static/classification_docs/Econ/Download/In%20Text/ISIC_Rev_5_Publication_white_cover_version.pdf",
+ "sections": {
+  "A": "Agriculture, forestry and fishing",
+  "B": "Mining and quarrying",
+  "C": "Manufacturing",
+  "D": "Electricity, gas, steam and air conditioning supply",
+  "E": "Water supply; sewerage, waste management and remediation activities",
+  "F": "Construction",
+  "G": "Wholesale and retail trade",
+  "H": "Transportation and storage",
+  "I": "Accommodation and food service activities",
+  "J": "Publishing, broadcasting, and content production and distribution activities",
+  "K": "Telecommunications, computer programming, consultancy, computing infrastructure, and other information",
+  "L": "Financial and insurance activities",
+  "M": "Real estate activities",
+  "N": "Professional, scientific and technical activities",
+  "O": "Administrative and support service activities",
+  "P": "Public administration and defence; compulsory social security",
+  "Q": "Education",
+  "R": "Human health and social work activities",
+  "S": "Arts, sports and recreation",
+  "T": "Other service activities",
+  "U": "Activities of households as employers; undifferentiated goods- and services-producing activities of households for",
+  "V": "Activities of extraterritorial organizations and bodies"
+ },
+ "divisions": [
+  {
+   "code": "01",
+   "section": "A",
+   "title": "Crop and animal production, hunting and related service activities"
+  },
+  {
+   "code": "02",
+   "section": "A",
+   "title": "Forestry and logging"
+  },
+  {
+   "code": "03",
+   "section": "A",
+   "title": "Fishing and aquaculture"
+  },
+  {
+   "code": "05",
+   "section": "B",
+   "title": "Mining of coal and lignite"
+  },
+  {
+   "code": "06",
+   "section": "B",
+   "title": "Extraction of crude petroleum and natural gas"
+  },
+  {
+   "code": "07",
+   "section": "B",
+   "title": "Mining of metal ores"
+  },
+  {
+   "code": "08",
+   "section": "B",
+   "title": "Other mining and quarrying"
+  },
+  {
+   "code": "09",
+   "section": "B",
+   "title": "Mining support service activities"
+  },
+  {
+   "code": "10",
+   "section": "C",
+   "title": "Manufacture of food products"
+  },
+  {
+   "code": "11",
+   "section": "C",
+   "title": "Manufacture of beverages"
+  },
+  {
+   "code": "12",
+   "section": "C",
+   "title": "Manufacture of tobacco products"
+  },
+  {
+   "code": "13",
+   "section": "C",
+   "title": "Manufacture of textiles"
+  },
+  {
+   "code": "14",
+   "section": "C",
+   "title": "Manufacture of wearing apparel"
+  },
+  {
+   "code": "15",
+   "section": "C",
+   "title": "Manufacture of leather and related products"
+  },
+  {
+   "code": "16",
+   "section": "C",
+   "title": "Manufacture of wood and of products of wood and cork, except furniture; manufacture of articles of straw and plaiting materials"
+  },
+  {
+   "code": "17",
+   "section": "C",
+   "title": "Manufacture of paper and paper products"
+  },
+  {
+   "code": "18",
+   "section": "C",
+   "title": "Printing and reproduction of recorded media"
+  },
+  {
+   "code": "19",
+   "section": "C",
+   "title": "Manufacture of coke and refined petroleum products"
+  },
+  {
+   "code": "20",
+   "section": "C",
+   "title": "Manufacture of chemicals and chemical products"
+  },
+  {
+   "code": "21",
+   "section": "C",
+   "title": "Manufacture of basic pharmaceutical products and pharmaceutical preparations"
+  },
+  {
+   "code": "22",
+   "section": "C",
+   "title": "Manufacture of rubber and plastic products"
+  },
+  {
+   "code": "23",
+   "section": "C",
+   "title": "Manufacture of other non-metallic mineral products"
+  },
+  {
+   "code": "24",
+   "section": "C",
+   "title": "Manufacture of basic metals"
+  },
+  {
+   "code": "25",
+   "section": "C",
+   "title": "Manufacture of fabricated metal products, except machinery and equipment"
+  },
+  {
+   "code": "26",
+   "section": "C",
+   "title": "Manufacture of computer, electronic and optical products"
+  },
+  {
+   "code": "27",
+   "section": "C",
+   "title": "Manufacture of electrical equipment"
+  },
+  {
+   "code": "28",
+   "section": "C",
+   "title": "Manufacture of machinery and equipment n.e.c."
+  },
+  {
+   "code": "29",
+   "section": "C",
+   "title": "Manufacture of motor vehicles, trailers and semi-trailers"
+  },
+  {
+   "code": "30",
+   "section": "C",
+   "title": "Manufacture of other transport equipment"
+  },
+  {
+   "code": "31",
+   "section": "C",
+   "title": "Manufacture of furniture"
+  },
+  {
+   "code": "32",
+   "section": "C",
+   "title": "Other manufacturing"
+  },
+  {
+   "code": "33",
+   "section": "C",
+   "title": "Repair, maintenance and installation of machinery and equipment"
+  },
+  {
+   "code": "35",
+   "section": "D",
+   "title": "Electricity, gas, steam and air conditioning supply"
+  },
+  {
+   "code": "36",
+   "section": "E",
+   "title": "Water collection, treatment and supply"
+  },
+  {
+   "code": "37",
+   "section": "E",
+   "title": "Sewerage"
+  },
+  {
+   "code": "38",
+   "section": "E",
+   "title": "Waste collection, treatment and disposal, and recovery activities"
+  },
+  {
+   "code": "39",
+   "section": "E",
+   "title": "Remediation and other waste management service activities"
+  },
+  {
+   "code": "41",
+   "section": "F",
+   "title": "Construction of residential and non-residential buildings"
+  },
+  {
+   "code": "42",
+   "section": "F",
+   "title": "Civil engineering"
+  },
+  {
+   "code": "43",
+   "section": "F",
+   "title": "Specialized construction activities"
+  },
+  {
+   "code": "46",
+   "section": "G",
+   "title": "Wholesale trade"
+  },
+  {
+   "code": "47",
+   "section": "G",
+   "title": "Retail trade"
+  },
+  {
+   "code": "49",
+   "section": "H",
+   "title": "Land transport and transport via pipelines"
+  },
+  {
+   "code": "50",
+   "section": "H",
+   "title": "Water transport"
+  },
+  {
+   "code": "51",
+   "section": "H",
+   "title": "Air transport"
+  },
+  {
+   "code": "52",
+   "section": "H",
+   "title": "Warehousing and support activities for transportation"
+  },
+  {
+   "code": "53",
+   "section": "H",
+   "title": "Postal and courier activities"
+  },
+  {
+   "code": "55",
+   "section": "I",
+   "title": "Accommodation"
+  },
+  {
+   "code": "56",
+   "section": "I",
+   "title": "Food and beverage service activities"
+  },
+  {
+   "code": "58",
+   "section": "J",
+   "title": "Publishing activities"
+  },
+  {
+   "code": "59",
+   "section": "J",
+   "title": "Motion picture, video and television programme production, sound recording and music publishing activities"
+  },
+  {
+   "code": "60",
+   "section": "J",
+   "title": "Programming, broadcasting, news agency and other content distribution activities"
+  },
+  {
+   "code": "61",
+   "section": "K",
+   "title": "Telecommunications"
+  },
+  {
+   "code": "62",
+   "section": "K",
+   "title": "Computer programming, consultancy and related activities"
+  },
+  {
+   "code": "63",
+   "section": "K",
+   "title": "Computing infrastructure, data processing, hosting, and other information service activities"
+  },
+  {
+   "code": "64",
+   "section": "L",
+   "title": "Financial service activities, except insurance and pension funding"
+  },
+  {
+   "code": "65",
+   "section": "L",
+   "title": "Insurance, reinsurance and pension funding, except compulsory social security"
+  },
+  {
+   "code": "66",
+   "section": "L",
+   "title": "Activities auxiliary to financial service and insurance activities"
+  },
+  {
+   "code": "68",
+   "section": "M",
+   "title": "Real estate activities"
+  },
+  {
+   "code": "69",
+   "section": "N",
+   "title": "Legal and accounting activities"
+  },
+  {
+   "code": "70",
+   "section": "N",
+   "title": "Activities of head offices; management consultancy activities"
+  },
+  {
+   "code": "71",
+   "section": "N",
+   "title": "Architectural and engineering activities; technical testing and analysis"
+  },
+  {
+   "code": "72",
+   "section": "N",
+   "title": "Scientific research and development"
+  },
+  {
+   "code": "73",
+   "section": "N",
+   "title": "Activities of advertising, market research and public relations"
+  },
+  {
+   "code": "74",
+   "section": "N",
+   "title": "Other professional, scientific and technical activities"
+  },
+  {
+   "code": "75",
+   "section": "N",
+   "title": "Veterinary activities"
+  },
+  {
+   "code": "77",
+   "section": "O",
+   "title": "Rental and leasing activities"
+  },
+  {
+   "code": "78",
+   "section": "O",
+   "title": "Employment activities"
+  },
+  {
+   "code": "79",
+   "section": "O",
+   "title": "Travel agency, tour operator, and other travel related activities"
+  },
+  {
+   "code": "80",
+   "section": "O",
+   "title": "Investigation and security activities"
+  },
+  {
+   "code": "81",
+   "section": "O",
+   "title": "Services to buildings and landscape activities"
+  },
+  {
+   "code": "82",
+   "section": "O",
+   "title": "Office administrative, office support and other business support activities"
+  },
+  {
+   "code": "84",
+   "section": "P",
+   "title": "Public administration and defence; compulsory social security"
+  },
+  {
+   "code": "85",
+   "section": "Q",
+   "title": "Education"
+  },
+  {
+   "code": "86",
+   "section": "R",
+   "title": "Human health activities"
+  },
+  {
+   "code": "87",
+   "section": "R",
+   "title": "Residential care activities"
+  },
+  {
+   "code": "88",
+   "section": "R",
+   "title": "Social work activities without accommodation"
+  },
+  {
+   "code": "90",
+   "section": "S",
+   "title": "Arts creation and performing arts activities"
+  },
+  {
+   "code": "91",
+   "section": "S",
+   "title": "Library, archives, museum and other cultural activities"
+  },
+  {
+   "code": "92",
+   "section": "S",
+   "title": "Gambling and betting activities"
+  },
+  {
+   "code": "93",
+   "section": "S",
+   "title": "Sports activities and amusement and recreation activities"
+  },
+  {
+   "code": "94",
+   "section": "T",
+   "title": "Activities of membership organizations"
+  },
+  {
+   "code": "95",
+   "section": "T",
+   "title": "Repair and maintenance of computers, personal and household goods, and motor vehicles and motorcycles"
+  },
+  {
+   "code": "96",
+   "section": "T",
+   "title": "Personal service activities"
+  },
+  {
+   "code": "97",
+   "section": "U",
+   "title": "Activities of households as employers of domestic personnel"
+  },
+  {
+   "code": "98",
+   "section": "U",
+   "title": "Undifferentiated goods- and services-producing activities of private households for own use"
+  },
+  {
+   "code": "99",
+   "section": "V",
+   "title": "Activities of extraterritorial organizations and bodies"
+  }
+ ]
+}

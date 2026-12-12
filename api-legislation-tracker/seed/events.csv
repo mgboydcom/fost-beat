@@ -1,0 +1,2 @@
+event_id,instrument_id,candidate_title,event_type,event_date,description,source_url,source_kind,source_id,found_via,detected_date,confidence,proposed_changes,review_status,review_note,applied_date
+ev-20261212-s00000,eu-data-act-2023-2854,,compliance_deadline,2026-09-12,From the seed list: access-by-design obligation from 12 Sep 2026,https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32023R2854,manual,,seed_deck,2026-12-12,,,applied,,2026-12-12
