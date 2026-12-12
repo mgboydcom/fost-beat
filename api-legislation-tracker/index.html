@@ -13,7 +13,7 @@
   tags, so embed this page with an iframe:
 
     <iframe src="https://mgboydcom.github.io/fost-beat/api-legislation-tracker/" title="API legislation tracker"
-            style="width:100%;height:1400px;border:0" loading="lazy"></iframe>
+            style="width:100%;height:1500px;border:0" loading="lazy"></iframe>
 
   Data is read live from the Instruments tab of the Google Sheet on every page load (and every
   10 minutes while the page is open). The sheet must stay shared so that anyone with the link can
@@ -44,14 +44,16 @@
       font-family: inherit; color: var(--fa-ink); background: var(--fa-bg);
       border: 1px solid var(--fa-line); border-radius: 10px; overflow: hidden;
       max-width: 100%; box-sizing: border-box;
-      display: flex; flex-direction: column; height: 100vh; min-height: 820px;
+      display: flex; flex-direction: column; height: 100vh; min-height: 900px;
     }
     #fost-api *, #fost-api *::before, #fost-api *::after { box-sizing: border-box; }
     #fost-api .fa-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;
       justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--fa-line); }
     #fost-api .fa-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
     #fost-api .fa-status { font-size: .8rem; color: var(--fa-muted); }
-    #fost-api .fa-map { flex: none; height: clamp(240px, 36vh, 400px); background: var(--fa-ocean); z-index: 0; }
+    /* Narrower than the page and taller than before, centred, so the countries read larger. */
+    #fost-api .fa-map { flex: none; width: min(760px, calc(100% - 32px)); height: clamp(300px, 52vh, 480px);
+      margin: 12px auto 0; border-radius: 8px; overflow: hidden; background: var(--fa-ocean); z-index: 0; }
     #fost-api .fa-map .leaflet-container { background: var(--fa-ocean); }
     #fost-api .leaflet-tooltip { font: inherit; font-size: .8rem; line-height: 1.35; color: var(--fa-ink); }
     #fost-api .fa-views { display: flex; gap: 4px; }
@@ -59,7 +61,7 @@
       background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 4px; }
     #fost-api .fa-views button[aria-pressed="true"] { font-weight: 600; border-color: var(--fa-ink); }
     #fost-api .fa-tip b { display: block; font-size: .85rem; }
-    #fost-api .fa-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px;
+    #fost-api .fa-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px; justify-content: center;
       font-size: .75rem; color: var(--fa-muted); border-bottom: 1px solid var(--fa-line); }
     #fost-api .fa-keys { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     #fost-api .fa-key { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
@@ -110,7 +112,7 @@
     #fost-api .fa-foot a { color: inherit; }
     @media (max-width: 600px) {
       #fost-api .fa-head, #fost-api .fa-filters, #fost-api .fa-foot, #fost-api .fa-legend { padding-left: 12px; padding-right: 12px; }
-      #fost-api .fa-map { height: 240px; }
+      #fost-api .fa-map { width: calc(100% - 24px); height: 260px; }
       #fost-api .fa-details dl { grid-template-columns: 1fr; gap: 0; }
       #fost-api .fa-details dd { margin-bottom: 6px; }
     }
@@ -370,7 +372,7 @@
       var el = $('.fa-map');
       map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, attributionControl: false,
         maxBounds: [[-62, -200], [86, 200]], maxBoundsViscosity: 1, worldCopyJump: false });
-      var VIEW = [[-50, -165], [75, 178]];
+      var VIEW = [[-56, -165], [83, 178]];
       var current = 'World';                 // the view button last pressed
       // Furthest zoom-out is the whole world at the map's current width; refit after a resize.
       function fit() {
