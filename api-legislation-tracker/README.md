@@ -199,8 +199,21 @@ with an iframe:
 ```html
 <iframe src="https://mgboydcom.github.io/fost-beat/api-legislation-tracker/"
         title="API legislation tracker"
-        style="width:100%;height:1100px;border:0" loading="lazy"></iframe>
+        style="width:100%;height:1400px;border:0" loading="lazy"></iframe>
 ```
+
+A world map sits above the table. Each country is shaded by how many instruments of its own it
+has (the `country_codes` column), counting only what the other filters leave. EU member states
+are outlined in blue, because EU-wide rules apply there too; hovering shows both counts. Clicking
+a country sets the **Where** filter, so the table lists everything that applies there (for a member
+state, its own instruments plus the EU-wide ones); clicking it again clears it. The **European
+Union** and **Global and industry standards** buttons under the map do the same for instruments
+with no single country. **Europe** in the map's corner zooms in on Europe, where most instruments
+are. Countries too small to draw (Singapore, Malta, ...) appear as dots.
+
+The country shapes are in `map/world.json`, built from Natural Earth (public domain) by
+`scripts/build_world.mjs`. It only needs running again to change the shapes; the instructions
+are at the top of the script.
 
 The table is sorted by latest change, newest first, so it reads as a timeline. Every column sorts,
 and the filters show how many instruments match. Adding `?sheet=<sheet id>` to the address shows

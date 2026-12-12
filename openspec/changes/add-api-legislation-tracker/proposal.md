@@ -21,7 +21,7 @@ Platformable's audience needs to know which laws, regulations and regulator guid
   - news: Google News queries.
 - **Classification with Claude Haiku 5.5** (`claude-haiku-5-5`) through the Anthropic API, with structured outputs. It decides whether a record is in scope and extracts the obligation type, strength, ISIC divisions and dates.
 - **Apply step:** events from official sources update the matching instrument automatically, and the table shows which source made each change. Events from news, low-confidence events and new instruments go to `needs_review` for a person.
-- **Public page:** a sortable, filterable table, whose date column doubles as a timeline, embeddable by iframe like the moratorium map. Stored ISO country codes keep a map possible later.
+- **Public page:** a sortable, filterable table, whose date column doubles as a timeline, embeddable by iframe like the moratorium map. A world map above the table, drawn from the stored ISO country codes, shades countries by their own instruments and filters the table by place.
 - **Roadmap (not in this change):** the next explore/change will move the moratorium tracker's two workflows from Gemini to Claude (Haiku 5.5), reusing this change's Claude request code.
 
 ## Capabilities
