@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "scripts"))
 import lib  # noqa: E402
 from classification import EVENT_CLASSIFICATION, EVENT_INSTRUCTIONS, MODEL, SYSTEM_PROMPT  # noqa: E402
 
-DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/CHANGE-ME/edit"
+DEFAULT_SHEET_URL = "https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit"
 INSTRUMENT_UPDATE_COLUMNS = ["status", "proposed_date", "adopted_date", "in_force_date", "applies_from_date",
                              "official_url", "source_urls", "last_changed_date", "last_change_event_id",
                              "last_change_source_url", "verified", "verified_by", "next_deadline_date",

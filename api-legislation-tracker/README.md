@@ -47,7 +47,8 @@ interface", "machine-readable", "interoperability" and "structured format" inste
 
 ## The sheet
 
-Three tabs. Column names and allowed values come from the schema; list cells hold values separated
+[FOSTBeat API legislation tracker](https://docs.google.com/spreadsheets/d/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0/edit),
+with three tabs. Column names and allowed values come from the schema; list cells hold values separated
 by `; `, and yes/no cells hold `yes` or `no`.
 
 ```
@@ -189,8 +190,8 @@ changes) so the next run applies it. When you check or correct an instrument by 
 
 ## The page
 
-Live at: https://mgboydcom.github.io/fost-beat/api-legislation-tracker/ (once merged to `main`, and
-once `SHEET_ID` in `index.html` is set to the tracker sheet).
+Live at: https://mgboydcom.github.io/fost-beat/api-legislation-tracker/ (once merged to `main`).
+`SHEET_ID` in `index.html` points at the tracker sheet.
 
 The blog inserts post HTML with `innerHTML`, which never runs `<script>` tags, so embed the page
 with an iframe:

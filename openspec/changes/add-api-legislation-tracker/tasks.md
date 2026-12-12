@@ -63,7 +63,7 @@
 
 ## 7. Rollout
 
-- [ ] 7.1 Create the Google Sheet with the three tabs and their headers from the schema, share it as "anyone with the link: Viewer", and import `seed/instruments.csv` and `seed/events.csv`. Add the Sources rows. Verify by reading the tabs back through the Sheets connector and checking the public feed returns the in-scope count.
+- [x] 7.1 Create the Google Sheet with the three tabs and their headers from the schema, share it as "anyone with the link: Viewer", and import `seed/instruments.csv` and `seed/events.csv`. Add the Sources rows. Verify by reading the tabs back through the Sheets connector and checking the public feed returns the in-scope count.
 - [ ] 7.2 Import the workflow into n8n with the Claude key, api.data.gov key, Google and Gmail credentials, and run a 30-day catch-up by hand. Verify that the report email arrives, that each applied event's source link is correct, and that `needs_review` events have notes.
 - [ ] 7.3 Activate the schedule. Verify that the first scheduled run's report shows no source errors other than known ones.
 

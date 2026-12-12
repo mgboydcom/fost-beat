@@ -149,11 +149,14 @@ const server = http.createServer((req, res) => {
     assert.ok(right <= 390, `row details end at ${right}px`);
     if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'page-390.png') });
   });
-  await test('no script errors; sheet not connected message without a sheet id', async () => {
+  await test('no script errors; without ?sheet the page reads the tracker sheet', async () => {
     assert.deepStrictEqual(errors, []);
     const p2 = await browser.newPage();
+    let asked = '';
+    await p2.route('https://docs.google.com/**', route => { asked = route.request().url(); route.fulfill({ status: 200, contentType: 'text/plain', body: gviz() }); });
     await p2.goto(base);
-    await p2.waitForFunction(() => /not connected/.test(document.querySelector('.fa-status').textContent));
+    await p2.waitForSelector('tbody tr[data-id]');
+    assert.match(asked, /\/d\/1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0\/gviz\//);
     await p2.close();
   });
 
