@@ -64,7 +64,8 @@ const server = http.createServer((req, res) => {
   await page.route('https://docs.google.com/**', route => route.fulfill({ status: 200, contentType: 'text/plain', body: gviz() }));
   const names = () => page.$$eval('tbody tr[data-id]', trs => trs.map(t => t.getAttribute('data-id')));
   const status = () => page.textContent('.fa-status');
-  const inScope = body.filter(r => r.in_scope === 'yes').length;
+  const inScopeRows = body.filter(r => r.in_scope === 'yes');
+  const inScope = inScopeRows.length;
   let failed = 0;
   const test = async (name, fn) => { try { await fn(); console.log('ok   -', name); } catch (e) { failed++; console.log('FAIL -', name, '\n      ', e.message.split('\n').slice(0,6).join(' ')); } };
 
@@ -99,15 +100,75 @@ const server = http.createServer((req, res) => {
     assert.strictEqual((await names()).length, inScope);
   });
   await test('5.2 other filters and text search narrow the table', async () => {
-    await page.selectOption('select[name=jurisdiction]', 'European Union');
+    await page.selectOption('select[name=where]', 'EU');
     const eu = await names();
-    assert.ok(eu.length > 0 && eu.every(id => byId(id).jurisdiction === 'European Union'));
+    assert.ok(eu.length > 0 && eu.every(id => byId(id).country_codes === 'EU'));
     await page.fill('input[name=q]', 'Data Act');
     assert.ok((await names()).includes('eu-data-act-2023-2854'));
     await page.selectOption('select[name=strength]', 'mandate');
     assert.ok((await names()).every(id => byId(id).obligation_strength === 'mandate'));
     const sectionC = await page.$eval('select[name=section]', s => [...s.options].some(o => o.value === 'C'));
     assert.ok(sectionC, 'ISIC section C offered');
+    await page.click('button[type=reset]'); await page.waitForTimeout(50);
+  });
+  const own = code => inScopeRows.filter(r => r.country_codes.split(/;\s*/).includes(code));
+  await test('map: countries shaded by their own instruments, EU members outlined', async () => {
+    await page.waitForSelector('.fa-map path.fa-c-US');
+    const look = code => page.$eval('.fa-map path.fa-c-' + code, p => ({ fill: p.getAttribute('fill'), stroke: p.getAttribute('stroke') }));
+    assert.ok(own('US').length >= 6, 'US has 6+');
+    assert.strictEqual((await look('US')).fill, '#7a300a');
+    assert.strictEqual((await look('FR')).fill, own('FR').length === 1 ? '#f4a15c' : (await look('FR')).fill);
+    assert.strictEqual((await look('FR')).stroke, '#1d4ed8', 'France outlined as an EU member');
+    assert.strictEqual((await look('AT')).fill, '#e9ecf1', 'Austria has nothing of its own');
+    assert.strictEqual((await look('AT')).stroke, '#1d4ed8');
+    assert.notStrictEqual((await look('NO')).stroke, '#1d4ed8', 'Norway is not an EU member');
+    assert.ok(await page.$('.fa-map path.leaflet-interactive.fa-c-SG') === null, 'Singapore is too small for a shape');
+    assert.strictEqual(await page.$$eval('.fa-map path:not([class*="fa-c-"])', d => d.length) >= 1, true, 'Singapore shown as a dot');
+    const eu = own('EU').length, xx = own('XX').length;
+    assert.strictEqual(await page.textContent('.fa-legend [data-where=EU]'), 'European Union: ' + eu);
+    assert.strictEqual(await page.textContent('.fa-legend [data-where=XX]'), 'Global and industry standards: ' + xx);
+  });
+  await test('map: hovering a member state shows its own and EU-wide counts', async () => {
+    await page.hover('.fa-map path.fa-c-DE');
+    const t = await page.textContent('.leaflet-tooltip');
+    assert.match(t, new RegExp('Germany' + own('DE').length + ' instruments of its own\\s*plus ' + own('EU').length + ' EU-wide'));
+  });
+  await test('map: clicking a country lists what applies there, clicking again clears', async () => {
+    await page.click('.fa-map path.fa-c-DE');
+    let ids = await names();
+    assert.strictEqual(ids.length, own('DE').length + own('EU').length);
+    assert.strictEqual(await page.$eval('select[name=where]', s => s.value), 'DE');
+    assert.strictEqual(await page.$eval('.fa-map path.fa-c-DE', p => p.getAttribute('stroke-width')), '2.5');
+    await page.dispatchEvent('.fa-map path.fa-c-AT', 'click');   // a member state with nothing of its own (tiny at world zoom)
+    ids = await names();
+    assert.ok(ids.length === own('EU').length && ids.every(id => byId(id).country_codes === 'EU'));
+    assert.strictEqual(await page.$eval('select[name=where]', s => s.selectedOptions[0].textContent), 'Austria (' + own('EU').length + ')');
+    await page.dispatchEvent('.fa-map path.fa-c-AT', 'click');
+    assert.strictEqual((await names()).length, inScope);
+    await page.click('.fa-legend [data-where=XX]');
+    ids = await names();
+    assert.ok(ids.length === own('XX').length && ids.every(id => byId(id).country_codes === 'XX'));
+    assert.strictEqual(await page.getAttribute('.fa-legend [data-where=XX]', 'aria-pressed'), 'true');
+    await page.click('button[type=reset]'); await page.waitForTimeout(50);
+    assert.strictEqual(await page.getAttribute('.fa-legend [data-where=XX]', 'aria-pressed'), 'false');
+  });
+  await test('map: Europe button zooms in so small member states can be clicked', async () => {
+    const before = await page.$eval('.fa-map path.fa-c-AT', p => p.getBoundingClientRect().width);
+    await page.click('.fa-views button:text("Europe")'); await page.waitForTimeout(400);
+    const after = await page.$eval('.fa-map path.fa-c-AT', p => p.getBoundingClientRect().width);
+    assert.ok(after > before * 3, `Austria ${before}px wide, then ${after}px`);
+    await page.click('.fa-map path.fa-c-AT');
+    assert.strictEqual(await page.$eval('select[name=where]', s => s.value), 'AT');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, 'page-europe.png') });
+    await page.click('button[type=reset]');
+    await page.click('.fa-views button:text("World")'); await page.waitForTimeout(400);
+  });
+  await test('map: counts follow the other filters', async () => {
+    await page.selectOption('select[name=strength]', 'mandate');
+    const us = inScopeRows.filter(r => r.country_codes === 'US' && r.obligation_strength === 'mandate').length;
+    const fill = await page.$eval('.fa-map path.fa-c-US', p => p.getAttribute('fill'));
+    const want = us >= 6 ? '#7a300a' : us >= 3 ? '#b9520f' : us === 2 ? '#e2701f' : us === 1 ? '#f4a15c' : '#e9ecf1';
+    assert.strictEqual(fill, want);
     await page.click('button[type=reset]'); await page.waitForTimeout(50);
   });
   await test('5.2 next-deadline sort: soonest first, blanks last', async () => {
@@ -143,6 +204,12 @@ const server = http.createServer((req, res) => {
       table: document.querySelector('.fa-scroll').scrollWidth, box: document.querySelector('.fa-scroll').clientWidth,
       rows: new Set([...document.querySelectorAll('.fa-filters label')].map(l => Math.round(l.getBoundingClientRect().top))).size }));
     assert.ok(m.doc <= m.win, `page ${m.doc}px wide in a ${m.win}px window`);
+    const mapBox = await page.$eval('.fa-map', e => e.getBoundingClientRect().width);
+    assert.ok(mapBox <= 390, `map ${mapBox}px wide`);
+    await page.waitForTimeout(300);
+    const world = await page.evaluate(() => ({ us: document.querySelector('.fa-c-US').getBoundingClientRect().left,
+      au: document.querySelector('.fa-c-AU').getBoundingClientRect().right }));
+    assert.ok(world.us >= 0 && world.au <= 390, `whole world in view (US from ${world.us}px, Australia to ${world.au}px)`);
     assert.ok(m.table > m.box, 'table scrolls inside its own area');
     assert.ok(m.rows >= 3, `filters on ${m.rows} lines`);
     const right = await page.$eval('#d-eu-data-act-2023-2854 .fa-panel', d => d.getBoundingClientRect().right);

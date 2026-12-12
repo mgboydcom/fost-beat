@@ -13,7 +13,7 @@
   tags, so embed this page with an iframe:
 
     <iframe src="https://mgboydcom.github.io/fost-beat/api-legislation-tracker/" title="API legislation tracker"
-            style="width:100%;height:1100px;border:0" loading="lazy"></iframe>
+            style="width:100%;height:1400px;border:0" loading="lazy"></iframe>
 
   Data is read live from the Instruments tab of the Google Sheet on every page load (and every
   10 minutes while the page is open). The sheet must stay shared so that anyone with the link can
@@ -21,26 +21,53 @@
   which is handy for checking a copy of the sheet.
 
   Industries use ISIC Rev. 5 (United Nations); the titles come from schema/isic-rev5-divisions.json.
+
+  The map above the table shades each country by the instruments of its own (the country_codes
+  column) and outlines EU member states, where EU-wide rules apply too. Clicking a country sets the
+  Where filter, so the table lists everything that applies there. Shapes: map/world.json, built by
+  scripts/build_world.mjs from Natural Earth (public domain).
 -->
 <style>html, body { height: 100%; margin: 0; padding: 0; background: transparent;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }</style>
 </head>
 <body>
 <div id="fost-api">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     #fost-api {
       --fa-ink: #1d2433; --fa-muted: #5b6475; --fa-line: #dde1e8; --fa-bg: #ffffff; --fa-soft: #f5f7fa;
       --fa-accent: #2563eb; --fa-mandate: #c0392b; --fa-recommend: #e08a1e; --fa-standard: #7b3fa0;
+      /* Map: the moratorium map's light-blue sea; one orange hue, light to dark, for 1, 2, 3-5 and 6+ instruments. */
+      --fa-ocean: #b5d8e2; --fa-none: #e9ecf1; --fa-n1: #f4a15c; --fa-n2: #e2701f; --fa-n3: #b9520f; --fa-n4: #7a300a;
+      --fa-eu: #1d4ed8;
       font-family: inherit; color: var(--fa-ink); background: var(--fa-bg);
       border: 1px solid var(--fa-line); border-radius: 10px; overflow: hidden;
       max-width: 100%; box-sizing: border-box;
-      display: flex; flex-direction: column; height: 100vh; min-height: 520px;
+      display: flex; flex-direction: column; height: 100vh; min-height: 820px;
     }
     #fost-api *, #fost-api *::before, #fost-api *::after { box-sizing: border-box; }
     #fost-api .fa-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;
       justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--fa-line); }
     #fost-api .fa-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
     #fost-api .fa-status { font-size: .8rem; color: var(--fa-muted); }
+    #fost-api .fa-map { flex: none; height: clamp(240px, 36vh, 400px); background: var(--fa-ocean); z-index: 0; }
+    #fost-api .fa-map .leaflet-container { background: var(--fa-ocean); }
+    #fost-api .leaflet-tooltip { font: inherit; font-size: .8rem; line-height: 1.35; color: var(--fa-ink); }
+    #fost-api .fa-views { display: flex; gap: 4px; }
+    #fost-api .fa-views button { font: inherit; font-size: .75rem; padding: 4px 9px; cursor: pointer; color: var(--fa-ink);
+      background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 4px; }
+    #fost-api .fa-views button[aria-pressed="true"] { font-weight: 600; border-color: var(--fa-ink); }
+    #fost-api .fa-tip b { display: block; font-size: .85rem; }
+    #fost-api .fa-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px;
+      font-size: .75rem; color: var(--fa-muted); border-bottom: 1px solid var(--fa-line); }
+    #fost-api .fa-keys { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    #fost-api .fa-key { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; }
+    #fost-api .fa-key i { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+    #fost-api .fa-key i.fa-eu-key { background: var(--fa-none); outline: 2px solid var(--fa-eu); outline-offset: -2px; }
+    #fost-api .fa-legend button { font: inherit; font-size: .75rem; padding: 3px 9px; cursor: pointer; color: var(--fa-ink);
+      border: 1px solid var(--fa-line); border-radius: 999px; background: #fff; }
+    #fost-api .fa-legend button[aria-pressed="true"] { border-color: var(--fa-ink); background: var(--fa-soft); font-weight: 600; }
     #fost-api .fa-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--fa-line); }
     #fost-api .fa-filters label { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; color: var(--fa-muted);
       flex: 1 1 140px; min-width: 0; }
@@ -82,7 +109,8 @@
     #fost-api .fa-foot { padding: 8px 16px; font-size: .75rem; color: var(--fa-muted); border-top: 1px solid var(--fa-line); }
     #fost-api .fa-foot a { color: inherit; }
     @media (max-width: 600px) {
-      #fost-api .fa-head, #fost-api .fa-filters, #fost-api .fa-foot { padding-left: 12px; padding-right: 12px; }
+      #fost-api .fa-head, #fost-api .fa-filters, #fost-api .fa-foot, #fost-api .fa-legend { padding-left: 12px; padding-right: 12px; }
+      #fost-api .fa-map { height: 240px; }
       #fost-api .fa-details dl { grid-template-columns: 1fr; gap: 0; }
       #fost-api .fa-details dd { margin-bottom: 6px; }
     }
@@ -92,12 +120,28 @@
     <h3 class="fa-title">API legislation tracker</h3>
     <span class="fa-status" aria-live="polite">Loading tracker…</span>
   </div>
+  <div class="fa-map" role="img" aria-label="World map of instruments by country. The Where filter below offers the same choices."></div>
+  <div class="fa-legend">
+    <span class="fa-keys" aria-label="Instruments of the country's own">
+      <span class="fa-key"><i style="background:var(--fa-none)"></i>None</span>
+      <span class="fa-key"><i style="background:var(--fa-n1)"></i>1</span>
+      <span class="fa-key"><i style="background:var(--fa-n2)"></i>2</span>
+      <span class="fa-key"><i style="background:var(--fa-n3)"></i>3–5</span>
+      <span class="fa-key"><i style="background:var(--fa-n4)"></i>6+</span>
+      <span>of its own</span>
+    </span>
+    <span class="fa-key"><i class="fa-eu-key"></i>EU member: EU-wide rules apply too</span>
+    <span class="fa-keys">
+      <button type="button" data-where="EU" aria-pressed="false">European Union</button>
+      <button type="button" data-where="XX" aria-pressed="false">Global and industry standards</button>
+    </span>
+  </div>
   <form class="fa-filters" role="search" aria-label="Filter instruments" onsubmit="return false">
     <label class="fa-search">Search<input type="search" name="q" placeholder="Title or summary"></label>
     <label>Obligation<select name="obligation"></select></label>
     <label>Strength<select name="strength"></select></label>
     <label>Industry (ISIC)<select name="section"></select></label>
-    <label>Jurisdiction<select name="jurisdiction"></select></label>
+    <label>Where<select name="where"></select></label>
     <label>Status<select name="status"></select></label>
     <button type="reset">Clear</button>
   </form>
@@ -110,10 +154,13 @@
   </div>
   <div class="fa-foot">
     Source: <a class="fa-sheet" href="#" target="_blank" rel="noopener">FOSTBeat API legislation tracker</a>.
+    Map: <a href="https://www.naturalearthdata.com" target="_blank" rel="noopener">Natural Earth</a>.
     Industries: <a href="https://unstats.un.org/unsd/classifications/Econ/isic" target="_blank" rel="noopener">ISIC Rev. 5</a> (United Nations).
     Open banking and open finance rules are tracked at <a href="https://accelerator.platformable.com" target="_blank" rel="noopener">accelerator.platformable.com</a>.
   </div>
 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
   (function () {
     var SHEET_ID = '1gV8XLkrY3GeOb_rX2qpseKFx6PK-uXYDRkZpWE45-s0';
@@ -134,8 +181,13 @@
     var STATUS_ORDER = Object.keys(STATUSES);
     var CROSS = '*';                         // filter value for cross-sector instruments
     var isic = { sections: {}, divisions: {} };
+    // EU-wide instruments (country code EU) apply in every member state.
+    var EU_MEMBERS = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' ');
+    var PLACES = { EU: 'European Union (EU-wide)', XX: 'Global and industry standards' };
+    var world = null;                        // map/world.json, once loaded
 
     var rows = [], open = {}, sort = { key: 'last_changed_date', dir: -1 };
+    var whereWanted = null;                  // a place picked on the map or legend, for the next render
 
     function esc(s) {
       return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -152,6 +204,13 @@
       var s = {};
       list(r.isic_divisions).forEach(function (d) { var x = isic.divisions[d]; if (x) s[x.section] = true; });
       return Object.keys(s).sort();
+    }
+    function codes(r) { return list(r.country_codes).map(function (c) { return c.toUpperCase(); }); }
+    function placeName(c) { return PLACES[c] || (world && world.names[c]) || c; }
+    // Where an instrument applies: its own countries, and every member state for EU-wide rules.
+    function appliesIn(r, c) {
+      var cc = codes(r);
+      return cc.indexOf(c) >= 0 || (EU_MEMBERS.indexOf(c) >= 0 && cc.indexOf('EU') >= 0);
     }
     function changeUrl(r) { return safeUrl(r.last_change_source_url) || list(r.source_urls).filter(safeUrl)[0] || safeUrl(r.official_url); }
 
@@ -201,12 +260,17 @@
         options: function () { return [[CROSS, 'Cross-sector']].concat(Object.keys(isic.sections).map(function (k) { return [k, k + ' ' + isic.sections[k]]; })); },
         // A cross-sector instrument applies to every industry, so it matches every section.
         match: function (r, v) { return yes(r.cross_sector) || (v !== CROSS && sections(r).indexOf(v) >= 0); } },
-      jurisdiction: { all: 'All jurisdictions',
-        options: function () {
-          var seen = {}; rows.forEach(function (r) { if (r.jurisdiction) seen[r.jurisdiction] = true; });
-          return Object.keys(seen).sort().map(function (k) { return [k, k]; });
+      // Set by the map as well. A member state also lists EU-wide instruments, since they apply there.
+      where: { all: 'Everywhere',
+        options: function (cur) {
+          var seen = {}; rows.forEach(function (r) { codes(r).forEach(function (c) { seen[c] = true; }); });
+          if (cur) seen[cur] = true;
+          var special = ['EU', 'XX'].filter(function (c) { return seen[c]; });
+          var rest = Object.keys(seen).filter(function (c) { return !PLACES[c]; })
+            .sort(function (a, b) { return placeName(a).localeCompare(placeName(b)); });
+          return special.concat(rest).map(function (c) { return [c, placeName(c)]; });
         },
-        match: function (r, v) { return r.jurisdiction === v; } },
+        match: function (r, v) { return appliesIn(r, v); } },
       status: { all: 'All statuses', options: function () { return Object.keys(STATUSES).map(function (k) { return [k, STATUSES[k]]; }); },
         match: function (r, v) { return r.status === v; } },
     };
@@ -217,7 +281,9 @@
       return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
     }
     function chosen() {
-      var c = {}; Object.keys(FILTERS).forEach(function (k) { c[k] = form.elements[k].value; }); return c;
+      var c = {}; Object.keys(FILTERS).forEach(function (k) { c[k] = form.elements[k].value; });
+      if (whereWanted !== null) c.where = whereWanted;
+      return c;
     }
     function passes(r, c, skip) {
       if (!textMatch(r, form.elements.q.value.trim())) return false;
@@ -229,13 +295,14 @@
       Object.keys(FILTERS).forEach(function (k) {
         var f = FILTERS[k], sel = form.elements[k], base = rows.filter(function (r) { return passes(r, c, k); });
         var html = '<option value="">' + esc(f.all) + ' (' + base.length + ')</option>';
-        f.options().forEach(function (o) {
+        f.options(c[k]).forEach(function (o) {
           var n = base.filter(function (r) { return f.match(r, o[0]); }).length;
           if (n || c[k] === o[0]) html += '<option value="' + esc(o[0]) + '">' + esc(o[1]) + ' (' + n + ')</option>';
         });
         sel.innerHTML = html;
         sel.value = c[k];                  // a property, not a selected attribute, so Clear resets to "All"
       });
+      whereWanted = null;
     }
 
     // ---- Rendering --------------------------------------------------------------
@@ -285,7 +352,110 @@
       empty.hidden = shown.length > 0;
       empty.textContent = rows.length ? 'No instruments match these filters.' : 'No instruments yet.';
       statusEl.textContent = shown.length + ' of ' + rows.length + ' instruments';
+      drawMap(c);
     }
+
+    // ---- Map --------------------------------------------------------------------
+    // Leaflet with no tile layer: country shapes on a plain sea. If Leaflet or the shapes fail to
+    // load, the map stays empty and the table works as before.
+    var map = null, shapes = null, dots = null;
+    var legendButtons = root.querySelectorAll('.fa-legend button');
+    // Leaflet writes colours as SVG attributes, which cannot read CSS variables, so look them up.
+    var css = getComputedStyle(root);
+    function token(name) { return css.getPropertyValue('--fa-' + name).trim(); }
+    function shade(n) { return token(n >= 6 ? 'n4' : n >= 3 ? 'n3' : n === 2 ? 'n2' : n === 1 ? 'n1' : 'none'); }
+    function edge(sel, member) { return sel ? token('ink') : member ? token('eu') : '#ffffff'; }
+    function initMap() {
+      if (!window.L || !world || map) return;
+      var el = $('.fa-map');
+      map = L.map(el, { zoomSnap: 0.25, scrollWheelZoom: false, attributionControl: false,
+        maxBounds: [[-62, -200], [86, 200]], maxBoundsViscosity: 1, worldCopyJump: false });
+      var VIEW = [[-50, -165], [75, 178]];
+      var current = 'World';                 // the view button last pressed
+      // Furthest zoom-out is the whole world at the map's current width; refit after a resize.
+      function fit() {
+        map.setMinZoom(0);
+        map.setMinZoom(map.getBoundsZoom(VIEW));
+        if (current) map.fitBounds(VIEWS[current], { animate: false });
+      }
+      map.fitBounds(VIEW); map.setMinZoom(map.getZoom());
+      // Most instruments are European, and Europe is small at world zoom: one click to go there and back.
+      var VIEWS = { World: VIEW, Europe: [[35, -11], [60, 30]] };
+      var views = L.control({ position: 'topright' });
+      views.onAdd = function () {
+        var box = L.DomUtil.create('div', 'fa-views');
+        Object.keys(VIEWS).forEach(function (k) {
+          var b = L.DomUtil.create('button', '', box);
+          b.type = 'button'; b.textContent = k; b.setAttribute('aria-pressed', String(k === 'World'));
+          b.addEventListener('click', function () {
+            current = k; map.fitBounds(VIEWS[k]);
+            box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          });
+        });
+        L.DomEvent.disableClickPropagation(box);
+        return box;
+      };
+      views.addTo(map);
+      map.on('resize', fit);
+      map.on('focus', function () { map.scrollWheelZoom.enable(); });
+      map.on('blur', function () { map.scrollWheelZoom.disable(); });
+      shapes = L.geoJSON(world.countries, {
+        style: function (f) { return { weight: 0.6, color: '#ffffff', fillOpacity: 1, fillColor: shade(0), className: 'fa-c-' + f.id }; },
+        onEachFeature: function (f, layer) {
+          layer.bindTooltip('', { sticky: true, direction: 'top', offset: [0, -6] });
+          layer.on('click', function () { pick(f.id); });
+        }
+      }).addTo(map);
+      dots = L.layerGroup().addTo(map);
+    }
+    // Clicking a place selects it in the Where filter, or clears it if it is already selected. The
+    // place may have no option yet (a member state with nothing of its own), so it is passed to the
+    // next render, which adds the option.
+    function pick(id) { whereWanted = chosen().where === id ? '' : id; render(); }
+    function tip(c, own, eu) {
+      var lines = ['<b>' + esc(placeName(c)) + '</b>' + own + (own === 1 ? ' instrument' : ' instruments') + ' of its own'];
+      if (eu !== null) lines.push('plus ' + eu + ' EU-wide');
+      return '<div class="fa-tip">' + lines.join('<br>') + '</div>';
+    }
+    function drawMap(c) {
+      legendButtons.forEach(function (b) {
+        var w = b.getAttribute('data-where');
+        var n = rows.filter(function (r) { return passes(r, c, 'where') && codes(r).indexOf(w) >= 0; }).length;
+        b.textContent = (w === 'EU' ? 'European Union' : 'Global and industry standards') + ': ' + n;
+        b.setAttribute('aria-pressed', String(c.where === w));
+      });
+      if (!map) return;
+      // Counts follow every filter except Where itself, so the whole map stays useful.
+      var own = {}, eu = 0;
+      rows.forEach(function (r) {
+        if (!passes(r, c, 'where')) return;
+        codes(r).forEach(function (k) { own[k] = (own[k] || 0) + 1; });
+      });
+      eu = own.EU || 0;
+      shapes.eachLayer(function (layer) {
+        var id = layer.feature.id, n = own[id] || 0, member = EU_MEMBERS.indexOf(id) >= 0, sel = c.where === id;
+        layer.setStyle({ fillColor: shade(n),
+          color: edge(sel, member),
+          weight: sel ? 2.5 : member ? 1.2 : 0.6 });
+        if (sel || member) layer.bringToFront();
+        layer.setTooltipContent(tip(id, n, member ? eu : null));
+      });
+      shapes.eachLayer(function (layer) { if (c.where === layer.feature.id) layer.bringToFront(); });
+      // Countries too small for the shapes: a dot when something applies there.
+      dots.clearLayers();
+      world.points.forEach(function (p) {
+        var n = own[p.id] || 0, member = EU_MEMBERS.indexOf(p.id) >= 0, sel = c.where === p.id;
+        if (!n && !member && !sel) return;
+        L.circleMarker([p.lat, p.lng], { radius: 5, weight: sel ? 2.5 : 1.5, fillOpacity: 1, fillColor: shade(n),
+          color: edge(sel, member) })
+          .bindTooltip(tip(p.id, n, member ? eu : null), { direction: 'top', offset: [0, -6] })
+          .on('click', function () { pick(p.id); })
+          .addTo(dots);
+      });
+    }
+    legendButtons.forEach(function (b) {
+      b.addEventListener('click', function () { pick(b.getAttribute('data-where')); });
+    });
 
     headRow.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -307,6 +477,7 @@
       e.preventDefault();
       form.elements.q.value = '';
       Object.keys(FILTERS).forEach(function (k) { form.elements[k].value = ''; });
+      whereWanted = null;
       render();
     });
 
@@ -340,6 +511,15 @@
         }).filter(function (o) { return o.instrument_id && yes(o.in_scope); });
       });
     }
+    function loadWorld() {
+      return fetch('map/world.json').then(function (r) { return r.json(); }).then(function (j) {
+        var names = {};
+        j.countries.features.forEach(function (f) { names[f.id] = f.properties.name; });
+        j.points.forEach(function (p) { names[p.id] = p.name; });
+        world = { countries: j.countries, points: j.points, names: names };
+        initMap();
+      }).catch(function () { /* no map; the table still works */ });
+    }
     function loadIsic() {
       return fetch('schema/isic-rev5-divisions.json').then(function (r) { return r.json(); }).then(function (j) {
         isic.sections = j.sections;
@@ -354,7 +534,7 @@
     }
 
     renderHead();
-    loadIsic().then(refresh);
+    Promise.all([loadIsic(), loadWorld()]).then(refresh);
     setInterval(refresh, REFRESH_MS);
   })();
   </script>

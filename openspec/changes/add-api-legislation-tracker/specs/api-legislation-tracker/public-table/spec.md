@@ -25,11 +25,33 @@ Each column SHALL be sortable. By default, the table SHALL be sorted by latest c
 - **THEN** the instrument changed most recently is at the top
 
 ### Requirement: Filters
-The page SHALL offer filters for obligation type, strength, ISIC section, jurisdiction and status, plus a text search over titles and summaries. Each filter SHALL show how many instruments match.
+The page SHALL offer filters for obligation type, strength, ISIC section, place (where an instrument applies) and status, plus a text search over titles and summaries. Each filter SHALL show how many instruments match. Filtering by an EU member state SHALL also list EU-wide instruments, since they apply there.
 
 #### Scenario: Filter by obligation type
 - **WHEN** a reader selects "machine-readable"
 - **THEN** only instruments whose obligation types include `machine_readable` are shown
+
+### Requirement: Map above the table
+Above the table, the page SHALL show a world map that shades each country by the number of in-scope instruments of its own (from `country_codes`), following the other filters, and outlines EU member states. Hovering a country SHALL show its own count and, for a member state, the EU-wide count. Countries too small to draw SHALL appear as dots when something applies there. If the map cannot load, the table SHALL still work.
+
+#### Scenario: Member state with nothing of its own
+- **WHEN** the map shows Austria, which has no instruments of its own
+- **THEN** Austria is shaded as none and outlined as an EU member
+
+#### Scenario: Map follows the filters
+- **WHEN** a reader selects the strength "mandate"
+- **THEN** each country's shade counts only its mandates
+
+### Requirement: Map selects a place
+Clicking a country on the map SHALL select it in the place filter, and clicking it again SHALL clear it. EU-wide and global or industry instruments, which have no single country, SHALL be offered as separate buttons with their counts.
+
+#### Scenario: Clicking a member state
+- **WHEN** a reader clicks Germany on the map
+- **THEN** the table lists Germany's own instruments and the EU-wide ones, and the place filter shows Germany
+
+#### Scenario: Clicking a member state with nothing of its own
+- **WHEN** a reader clicks Austria
+- **THEN** the table lists the EU-wide instruments and the place filter shows Austria
 
 ### Requirement: Row details
 Opening a row SHALL show its summary, who must comply, the standards it references, all of its dates, its ISIC divisions with titles, and links to the official text and sources. It SHALL also show whether it is unverified, verified by an official source or verified by a person.

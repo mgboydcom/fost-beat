@@ -46,6 +46,8 @@
 - [x] 5.2 Add the filters (obligation type, strength, ISIC section, jurisdiction, status, text search) with counts, plus the next-deadline sort. Verify the filter and sort scenarios in the headless browser.
 - [x] 5.3 Add the expandable row details (summary, who must comply, standards, dates, ISIC divisions with titles, links, verification label). Verify the "officially verified instrument" scenario, and a 390px-wide render with no horizontal page scroll.
 
+- [x] 5.4 Add the map above the table (`map/world.json` from `scripts/build_world.mjs`, Natural Earth shapes keyed by ISO code, with dots for small countries), its legend with EU-wide and global buttons, the World and Europe views, and the place filter that the map sets. Verify the map scenarios in the headless browser, including the whole world in view at 390px.
+
 ## 6. Documentation and roadmap
 
 - [x] 6.1 Write `api-legislation-tracker/README.md` covering:

@@ -135,6 +135,8 @@ A Python script converts the seed CSV into Instruments rows and one `seed` event
 ### 8. Public page
 `api-legislation-tracker/index.html` is a static page with no framework. Like the moratorium map, it reads the sheet's public feed and renders a table with sorting, filters and expandable rows. It uses the same CSS variable approach and is embedded by iframe.
 
+A map sits above the table. It uses Leaflet with no tile layer: country shapes from Natural Earth (public domain), built once into `map/world.json` by `scripts/build_world.mjs`, on the moratorium map's light-blue sea. Countries are shaded by their own instruments rather than including EU-wide ones, which would make every member state the same dark shade and hide national differences; member states are outlined instead, and their tooltip gives both counts. One orange hue in four steps (1, 2, 3-5, 6+) avoids clashing with the blue sea. Clicking a country sets the place filter, which for a member state also lists EU-wide instruments.
+
 ## Risks / Trade-offs
 
 - **Global scope means a large and growing list.** → Discovery adds candidates for review rather than creating instruments. A person decides what enters the public table, and in the review list `needs_review` events are sorted by confidence.
