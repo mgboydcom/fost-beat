@@ -50,12 +50,12 @@ const EVENTS = () => [
     review_status: 'pending', confidence: '0.95' },
 ];
 const SOURCES = () => [
-  { row_number: 2, source_id: 'federal_register', method: 'api', active: 'yes', query: '' },
-  { row_number: 3, source_id: 'eurlex_terms', method: 'api', active: 'yes', query: '' },
-  { row_number: 4, source_id: 'eurlex_related', method: 'api', active: 'yes', query: '' },
-  { row_number: 5, source_id: 'legislation_gov_uk', method: 'rss', active: 'yes', query: '"application programming interface"' },
+  { row_number: 2, source_id: 'federal-register', method: 'api', active: 'yes', query: '' },
+  { row_number: 3, source_id: 'eurlex-terms', method: 'api', active: 'yes', query: '' },
+  { row_number: 4, source_id: 'eurlex-related', method: 'api', active: 'yes', query: '' },
+  { row_number: 5, source_id: 'legislation-gov-uk', method: 'rss', active: 'yes', query: '"application programming interface"' },
   { row_number: 6, source_id: 'news-global', method: 'news_query', active: 'yes', query: '"application programming interface" regulation' },
-  { row_number: 7, source_id: 'govinfo_bills', method: 'api', active: 'yes', query: '' },
+  { row_number: 7, source_id: 'govinfo-bills', method: 'api', active: 'yes', query: '' },
   { row_number: 8, source_id: 'news-switched-off', method: 'news_query', active: 'no', query: 'x' },
 ];
 
@@ -147,25 +147,25 @@ const tests = {
   'every active source is searched; switched-off sources are not'() {
     const r = simulate();
     const ids = Object.keys(r.meta.stats).sort();
-    assert.deepStrictEqual(ids, ['eurlex_related', 'eurlex_terms', 'federal_register', 'govinfo_bills', 'legislation_gov_uk', 'news-global']);
+    assert.deepStrictEqual(ids, ['eurlex-related', 'eurlex-terms', 'federal-register', 'govinfo-bills', 'legislation-gov-uk', 'news-global']);
   },
   'records from each source are normalised with source kind, date, URL and official ids'() {
     const { cands } = simulate();
-    const fr = cands.find(c => c.source_id === 'federal_register');
+    const fr = cands.find(c => c.source_id === 'federal-register');
     assert.strictEqual(fr.source_kind, 'official_api'); assert.match(fr.date, /^\d{4}-\d{2}-\d{2}$/); assert.ok(fr.ids.federal_register_doc);
-    const eu = cands.find(c => c.source_id === 'eurlex_terms');
+    const eu = cands.find(c => c.source_id === 'eurlex-terms');
     assert.match(eu.url, /^https:\/\/eur-lex\.europa\.eu\/legal-content\/EN\/TXT\/\?uri=CELEX:3/); assert.ok(eu.ids.celex);
-    const uk = cands.find(c => c.source_id === 'legislation_gov_uk');
+    const uk = cands.find(c => c.source_id === 'legislation-gov-uk');
     assert.match(uk.url, /^https:\/\/www\.legislation\.gov\.uk\//); assert.strictEqual(uk.source_kind, 'official_site');
     const news = cands.find(c => c.source_id === 'news-global');
     assert.strictEqual(news.source_kind, 'news');
-    const bill = cands.find(c => c.source_id === 'govinfo_bills');
+    const bill = cands.find(c => c.source_id === 'govinfo-bills');
     assert.match(bill.ids.bill_number, /^(H\.R\.|S\.) \d+ \(119th\)$/);
   },
   'a source that fails is reported and the run continues'() {
     const r = simulate('govinfo-limited');
-    assert.match(r.meta.stats.govinfo_bills.error, /OVER_RATE_LIMIT/);
-    assert.ok(r.cands.some(c => c.source_id === 'federal_register'), 'other sources still searched');
+    assert.match(r.meta.stats['govinfo-bills'].error, /OVER_RATE_LIMIT/);
+    assert.ok(r.cands.some(c => c.source_id === 'federal-register'), 'other sources still searched');
     assert.match(byRow(r.srcUpdates, 7).last_error, /OVER_RATE_LIMIT/);
     assert.strictEqual(byRow(r.srcUpdates, 2).last_error, '');
     assert.match(r.report.html, /OVER_RATE_LIMIT/);
@@ -173,13 +173,13 @@ const tests = {
   // ---- 3.4 keyword filter ----
   'full-text matches pass even without the terms in title or abstract'() {
     const { meta } = simulate();
-    const fr = meta.stats.federal_register;
+    const fr = meta.stats['federal-register'];
     assert.strictEqual(fr.passed, fr.found, 'every Federal Register full-text match passes the filter');
   },
   'a title-only record about "API manufacturers" is filtered out'() {
     const { cands } = simulate();
     assert.ok(!cands.some(c => /API manufacturers/.test(c.title)));
-    assert.ok(cands.some(c => c.source_id === 'eurlex_terms' && /interoperab/i.test(c.title)));
+    assert.ok(cands.some(c => c.source_id === 'eurlex-terms' && /interoperab/i.test(c.title)));
   },
   // ---- 3.5 classification and matching ----
   'records are matched to instruments by official ids (Federal Register doc, CELEX via EUR-Lex relation, bill number)'() {
@@ -200,11 +200,11 @@ const tests = {
   'already-logged URLs are skipped'() {
     const { cands, meta } = simulate();
     assert.ok(!cands.some(c => /2026-22306/.test(c.url)));
-    assert.ok(meta.stats.federal_register.already_logged >= 1);
+    assert.ok(meta.stats['federal-register'].already_logged >= 1);
   },
   'unmatched in-scope records become candidates with a proposed classification'() {
     const { newEvents } = simulate();
-    const cand = newEvents.find(e => !e.instrument_id && e.source_id === 'eurlex_terms');
+    const cand = newEvents.find(e => !e.instrument_id && e.source_id === 'eurlex-terms');
     assert.ok(cand.candidate_title); assert.match(cand.review_note, /Proposed new instrument: rule; mandate; api; ISIC 86/);
   },
   'records Claude judges out of scope are not logged'() {

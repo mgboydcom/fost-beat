@@ -42,13 +42,13 @@
 
 ## 5. Public table page
 
-- [ ] 5.1 Build `api-legislation-tracker/index.html`. It reads the Instruments tab live, shows in-scope rows, sorts by latest change by default, and links the latest change to its source. Verify with a headless-browser render against the seed CSVs served as a mocked sheet feed: PSD2 is hidden and the order is newest first.
-- [ ] 5.2 Add the filters (obligation type, strength, ISIC section, jurisdiction, status, text search) with counts, plus the next-deadline sort. Verify the filter and sort scenarios in the headless browser.
-- [ ] 5.3 Add the expandable row details (summary, who must comply, standards, dates, ISIC divisions with titles, links, verification label). Verify the "officially verified instrument" scenario, and a 390px-wide render with no horizontal page scroll.
+- [x] 5.1 Build `api-legislation-tracker/index.html`. It reads the Instruments tab live, shows in-scope rows, sorts by latest change by default, and links the latest change to its source. Verify with a headless-browser render against the seed CSVs served as a mocked sheet feed: PSD2 is hidden and the order is newest first.
+- [x] 5.2 Add the filters (obligation type, strength, ISIC section, jurisdiction, status, text search) with counts, plus the next-deadline sort. Verify the filter and sort scenarios in the headless browser.
+- [x] 5.3 Add the expandable row details (summary, who must comply, standards, dates, ISIC divisions with titles, links, verification label). Verify the "officially verified instrument" scenario, and a 390px-wide render with no horizontal page scroll.
 
 ## 6. Documentation and roadmap
 
-- [ ] 6.1 Write `api-legislation-tracker/README.md` covering:
+- [x] 6.1 Write `api-legislation-tracker/README.md` covering:
   - scope (including the open banking/finance exclusion);
   - the data model diagram and a link to the schema;
   - the ISIC Rev. 5 note;
@@ -59,7 +59,7 @@
   - a **Roadmap** section saying the next explore/change moves the moratorium tracker from Gemini to Claude Haiku 5.5 and lifts `n8n/lib.py` into a shared folder.
 
   Verify that every command in the README runs as written.
-- [ ] 6.2 Add the new folder to the root `README.md` folder table. Verify that the table lists all four project folders.
+- [x] 6.2 Add the new folder to the root `README.md` folder table. Verify that the table lists all four project folders.
 
 ## 7. Rollout
 

@@ -1,0 +1,9 @@
+source_id,name,jurisdiction,country_codes,method,url,query,active,last_checked_date,last_error,notes,isic_divisions
+federal-register,Federal Register (rules and proposed rules),United States,US,api,https://www.federalregister.gov/api/v1/documents.json,"""application programming interface"" OR ""machine-readable"" OR interoperability",yes,,,Full-text search; every match goes to Claude.,
+eurlex-terms,EUR-Lex: new acts with the terms in the title,European Union,EU,api,https://publications.europa.eu/webapi/rdf/sparql,,yes,,,Title search over legislation and Commission guidance (Cellar SPARQL).,
+eurlex-related,EUR-Lex: acts based on or amending tracked acts,European Union,EU,api,https://publications.europa.eu/webapi/rdf/sparql,,yes,,,Uses the CELEX numbers in the Instruments tab.,
+govinfo-bills,US Congress bills (GovInfo and Congress.gov),United States,US,api,https://api.govinfo.gov/search,,yes,,,Full-text bill search; latest action from Congress.gov. Needs the api.data.gov key.,
+legislation-gov-uk,legislation.gov.uk,United Kingdom,GB,rss,https://www.legislation.gov.uk/all/data.feed,"""application programming interface""",yes,,,Atom feed of a full-text search.,
+news-global,Google News: worldwide,Global,,news_query,https://news.google.com/rss/search,"""application programming interface"" (regulation OR law OR mandate)",yes,,,News finds candidates only; it never updates an instrument by itself.,
+news-machine-readable,Google News: machine-readable mandates,Global,,news_query,https://news.google.com/rss/search,"""machine-readable"" (regulation OR law OR mandate) -bank -banking",yes,,,,
+news-interoperability,Google News: data interoperability rules,Global,,news_query,https://news.google.com/rss/search,"""data interoperability"" (regulation OR law OR mandate)",yes,,,,

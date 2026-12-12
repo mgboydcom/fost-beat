@@ -4,6 +4,7 @@ Usage: python3 api-legislation-tracker/scripts/test_schema.py
 Needs: pip install jsonschema
 """
 import copy
+import csv
 import json
 import os
 import sys
@@ -43,9 +44,20 @@ APPLIED_EVENT = {
 }
 
 
-def errors(instruments=(), events=()):
-    doc = {"instruments": list(instruments), "events": list(events), "sources": []}
+def errors(instruments=(), events=(), sources=()):
+    doc = {"instruments": list(instruments), "events": list(events), "sources": list(sources)}
     return [f"{'/'.join(map(str, e.absolute_path))}: {e.message}" for e in V.iter_errors(doc)]
+
+
+def seed_sources():
+    sys.path.insert(0, HERE)
+    import sheet_rows
+    with open(os.path.join(HERE, "..", "seed", "sources.csv"), encoding="utf-8") as f:
+        return [sheet_rows.row_to_object(r, "source") for r in csv.DictReader(f)]
+
+
+# Source rows the discovery workflow knows how to search (news_query rows can have any id).
+WORKFLOW_SOURCES = {"federal-register", "eurlex-terms", "eurlex-related", "govinfo-bills", "legislation-gov-uk"}
 
 
 def changed(base, **fields):
@@ -84,6 +96,11 @@ CHECKS = [
     ("applied event with applied_date is valid", False, errors([DATA_ACT], [APPLIED_EVENT])),
     ("applied event without applied_date is rejected", True, errors([DATA_ACT], [without(APPLIED_EVENT, "applied_date")])),
     ("unknown extra column is rejected", True, errors([changed(DATA_ACT, sector="health")])),
+    ("seed/sources.csv rows are valid", False, errors(sources=seed_sources())),
+    ("every seed source is one the workflow can search", False,
+     [s["source_id"] for s in seed_sources() if s["method"] != "news_query" and s["source_id"] not in WORKFLOW_SOURCES]),
+    ("a source id with an underscore is rejected", True,
+     errors(sources=[changed(seed_sources()[0], source_id="federal_register")])),
 ]
 
 failed = 0

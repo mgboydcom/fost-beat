@@ -90,7 +90,8 @@ const out = [];
 for (const s of sources) {
   const id = s.source_id;
   let url = '', accept = 'application/json', kind = id;
-  if (id === 'federal_register') {
+  if (id === 'federal-register') {
+    kind = 'federal_register';
     const p = new URLSearchParams();
     p.append('conditions[term]', (s.query || cfg.defaultQuery).replace(/ OR /g, ' | '));
     p.append('conditions[publication_date][gte]', cfg.dayFrom);
@@ -100,14 +101,16 @@ for (const s of sources) {
     p.append('order', 'oldest');
     for (const f of ['document_number', 'title', 'abstract', 'publication_date', 'type', 'html_url', 'cfr_references']) p.append('fields[]', f);
     url = 'https://www.federalregister.gov/api/v1/documents.json?' + p.toString();
-  } else if (id === 'eurlex_terms') {
+  } else if (id === 'eurlex-terms') {
+    kind = 'eurlex_terms';
     url = SPARQL + enc(PFX + `SELECT DISTINCT ?celex ?date ?title WHERE { ?w cdm:resource_legal_id_celex ?celex ; cdm:work_date_document ?date . ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language ${ENG} ; cdm:expression_title ?title . FILTER(${WINDOW}) FILTER(REGEX(STR(?title), "application programming interface|machine-readable|interoperab|structured format", "i")) } ORDER BY ?date LIMIT 200`);
     accept = 'application/sparql-results+json';
-  } else if (id === 'eurlex_related') {
+  } else if (id === 'eurlex-related') {
+    kind = 'eurlex_related';
     if (!celexes.length) continue;     // nothing tracked with a CELEX number yet
     url = SPARQL + enc(PFX + `SELECT DISTINCT ?celex ?date ?title ?base ?rel WHERE { VALUES ?base { ${celexes.map(c => `"${c}"`).join(' ')} } ?b cdm:resource_legal_id_celex ?bc . FILTER(STR(?bc) = ?base) { ?w cdm:resource_legal_based_on_resource_legal ?b . BIND("based_on" AS ?rel) } UNION { ?w cdm:resource_legal_amends_resource_legal ?b . BIND("amends" AS ?rel) } ?w cdm:resource_legal_id_celex ?celex ; cdm:work_date_document ?date . FILTER(${WINDOW}) OPTIONAL { ?e cdm:expression_belongs_to_work ?w ; cdm:expression_uses_language ${ENG} ; cdm:expression_title ?title . } } ORDER BY ?date LIMIT 200`);
     accept = 'application/sparql-results+json';
-  } else if (id.startsWith('legislation_gov_uk')) {
+  } else if (id.startsWith('legislation-gov-uk')) {
     kind = 'legislation_gov_uk';
     url = 'https://www.legislation.gov.uk/all/data.feed?text=' + enc(s.query || '"application programming interface"');
     accept = 'application/atom+xml';
@@ -116,7 +119,7 @@ for (const s of sources) {
     url = `https://news.google.com/rss/search?q=${enc((s.query || cfg.defaultQuery) + ' when:' + days + 'd')}&${cfg.newsLanguage}`;
     accept = 'application/rss+xml';
   } else {
-    continue;                          // govinfo_bills has its own node; unknown ids are ignored
+    continue;                          // govinfo-bills has its own node; unknown ids are ignored
   }
   out.push({ json: { source_id: id, kind, url, accept, row_number: s.row_number } });
 }
@@ -125,7 +128,7 @@ return out.length ? out : [{ json: { _none: true, url: 'https://www.federalregis
 GOVINFO_REQUEST_JS = r"""// GovInfo bills search (full text), only when its source row is active.
 const cfg = $('Config').first().json;
 const yes = v => ['yes', 'true', '1'].includes(String(v || '').trim().toLowerCase());
-const s = $('Read Sources').all().map(i => i.json).find(r => r.source_id === 'govinfo_bills');
+const s = $('Read Sources').all().map(i => i.json).find(r => r.source_id === 'govinfo-bills');
 const active = !!(s && yes(s.active));
 const terms = (s && s.query) || '"application programming interface" OR "machine-readable" OR interoperability';
 const body = JSON.stringify({ query: `collection:BILLS AND (${terms}) AND publishdate:range(${cfg.dayFrom},${cfg.dayTo})`,
@@ -223,11 +226,11 @@ reqs.forEach((q, i) => {
 // GovInfo bills, with Congress.gov's latest action
 const gq = $('GovInfo request').first().json;
 if (gq.active) {
-  st('govinfo_bills', gq.row_number);
+  st('govinfo-bills', gq.row_number);
   const g = asText($('GovInfo search').first());
   const gp = g.error ? { error: g.error } : asJson(g.body);
-  if (gp.error) fail('govinfo_bills', gp.error);
-  else if (gp.v.error) fail('govinfo_bills', `${gp.v.error.code || ''} ${gp.v.error.message || ''}`.trim());
+  if (gp.error) fail('govinfo-bills', gp.error);
+  else if (gp.v.error) fail('govinfo-bills', `${gp.v.error.code || ''} ${gp.v.error.message || ''}`.trim());
   const bills = $('Federal bills').all().map(i => i.json);
   const answers = $('Congress.gov bills').all();
   const TYPE = { hr: 'H.R.', s: 'S.', hjres: 'H.J.Res.', sjres: 'S.J.Res.', hconres: 'H.Con.Res.', sconres: 'S.Con.Res.', hres: 'H.Res.', sres: 'S.Res.' };
@@ -235,10 +238,10 @@ if (gq.active) {
     if (b._none) return;
     const c = asText(answers[i]);
     const bill = (!c.error && (asJson(c.body).v || {}).bill) || {};
-    if (c.error) fail('govinfo_bills', 'Congress.gov: ' + c.error);
+    if (c.error) fail('govinfo-bills', 'Congress.gov: ' + c.error);
     const la = bill.latestAction || {};
     const url = bill.legislationUrl || `https://www.congress.gov/bill/${b.congress}th-congress/${b.type === 's' ? 'senate' : 'house'}-bill/${b.number}`;
-    add({ source_id: 'govinfo_bills', kind: 'govinfo_bills', source_kind: 'official_api', found_via: 'govinfo',
+    add({ source_id: 'govinfo-bills', kind: 'govinfo_bills', source_kind: 'official_api', found_via: 'govinfo',
       title: bill.title || b.title, summary: la.text ? `Latest action (${la.actionDate}): ${la.text}` : '', url, official_url: url,
       date: la.actionDate || b.dateIssued, matched_by: 'source_search',
       ids: { bill_number: `${TYPE[b.type] || b.type.toUpperCase()} ${b.number} (${b.congress}th)` } });

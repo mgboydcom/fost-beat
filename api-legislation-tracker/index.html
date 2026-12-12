@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API legislation tracker</title>
+<!--
+  FOSTBeat API legislation tracker: standalone page.
+
+  Laws, regulations, regulator guidance and standards worldwide that mandate or recommend APIs,
+  machine-readable formats or data interoperability (open banking and open finance are covered
+  elsewhere and left out). The blog inserts post HTML with innerHTML, which never runs <script>
+  tags, so embed this page with an iframe:
+
+    <iframe src="https://mgboydcom.github.io/fost-beat/api-legislation-tracker/" title="API legislation tracker"
+            style="width:100%;height:1100px;border:0" loading="lazy"></iframe>
+
+  Data is read live from the Instruments tab of the Google Sheet on every page load (and every
+  10 minutes while the page is open). The sheet must stay shared so that anyone with the link can
+  view it. Set SHEET_ID below once the sheet exists; ?sheet=<id> in the page address overrides it,
+  which is handy for checking a copy of the sheet.
+
+  Industries use ISIC Rev. 5 (United Nations); the titles come from schema/isic-rev5-divisions.json.
+-->
+<style>html, body { height: 100%; margin: 0; padding: 0; background: transparent;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }</style>
+</head>
+<body>
+<div id="fost-api">
+  <style>
+    #fost-api {
+      --fa-ink: #1d2433; --fa-muted: #5b6475; --fa-line: #dde1e8; --fa-bg: #ffffff; --fa-soft: #f5f7fa;
+      --fa-accent: #2563eb; --fa-mandate: #c0392b; --fa-recommend: #e08a1e; --fa-standard: #7b3fa0;
+      font-family: inherit; color: var(--fa-ink); background: var(--fa-bg);
+      border: 1px solid var(--fa-line); border-radius: 10px; overflow: hidden;
+      max-width: 100%; box-sizing: border-box;
+      display: flex; flex-direction: column; height: 100vh; min-height: 520px;
+    }
+    #fost-api *, #fost-api *::before, #fost-api *::after { box-sizing: border-box; }
+    #fost-api .fa-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline;
+      justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--fa-line); }
+    #fost-api .fa-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+    #fost-api .fa-status { font-size: .8rem; color: var(--fa-muted); }
+    #fost-api .fa-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--fa-line); }
+    #fost-api .fa-filters label { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; color: var(--fa-muted);
+      flex: 1 1 140px; min-width: 0; }
+    #fost-api .fa-filters select, #fost-api .fa-filters input { font: inherit; font-size: .82rem; color: var(--fa-ink);
+      padding: 5px 6px; border: 1px solid var(--fa-line); border-radius: 6px; background: #fff; width: 100%; min-width: 0; }
+    #fost-api .fa-filters .fa-search { flex: 2 1 200px; }
+    #fost-api .fa-filters button { align-self: flex-end; font: inherit; font-size: .8rem; padding: 5px 10px; cursor: pointer;
+      border: 1px solid var(--fa-line); border-radius: 6px; background: var(--fa-soft); color: var(--fa-ink); }
+    /* The table fills the rest of the frame and scrolls inside its own area. */
+    #fost-api .fa-scroll { flex: 1 1 auto; overflow: auto; min-height: 200px; }
+    #fost-api table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .84rem; }
+    #fost-api th, #fost-api td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--fa-line); }
+    #fost-api thead th { position: sticky; top: 0; background: var(--fa-soft); z-index: 1; font-size: .75rem; white-space: nowrap; }
+    #fost-api thead th button { all: unset; cursor: pointer; font-weight: 600; }
+    #fost-api thead th button:focus-visible, #fost-api .fa-open:focus-visible { outline: 2px solid var(--fa-accent); outline-offset: 2px; }
+    #fost-api thead th[aria-sort="ascending"] button::after { content: " ▲"; font-size: .65rem; }
+    #fost-api thead th[aria-sort="descending"] button::after { content: " ▼"; font-size: .65rem; }
+    #fost-api td.fa-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #fost-api .fa-open { all: unset; cursor: pointer; font-weight: 600; color: var(--fa-ink); }
+    #fost-api .fa-open::before { content: "▸ "; color: var(--fa-muted); }
+    #fost-api .fa-open[aria-expanded="true"]::before { content: "▾ "; }
+    #fost-api .fa-sub { display: block; color: var(--fa-muted); font-size: .75rem; margin-top: 2px; }
+    #fost-api .fa-tag { display: inline-block; padding: 1px 7px; margin: 0 4px 3px 0; border-radius: 999px; font-size: .72rem;
+      background: var(--fa-soft); border: 1px solid var(--fa-line); white-space: nowrap; }
+    #fost-api .fa-strength { color: #fff; border: 0; font-weight: 600; }
+    #fost-api .fa-strength.mandate { background: var(--fa-mandate); }
+    #fost-api .fa-strength.recommend { background: var(--fa-recommend); }
+    #fost-api .fa-strength.standard { background: var(--fa-standard); }
+    #fost-api tr.fa-details > td { background: var(--fa-soft); }
+    /* The table is wider than a phone, so the details stay in view while the table scrolls sideways. */
+    #fost-api .fa-panel { position: sticky; left: 10px; width: min(820px, calc(100vw - 24px)); }
+    #fost-api .fa-details dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 4px 0; max-width: 820px; }
+    #fost-api .fa-details dt { color: var(--fa-muted); }
+    #fost-api .fa-details dd { margin: 0; overflow-wrap: anywhere; }
+    #fost-api .fa-details p { margin: 0 0 8px; max-width: 820px; line-height: 1.45; }
+    #fost-api .fa-details ul { margin: 0; padding-left: 18px; }
+    #fost-api a { color: var(--fa-accent); }
+    #fost-api .fa-empty { padding: 24px 16px; color: var(--fa-muted); }
+    #fost-api .fa-foot { padding: 8px 16px; font-size: .75rem; color: var(--fa-muted); border-top: 1px solid var(--fa-line); }
+    #fost-api .fa-foot a { color: inherit; }
+    @media (max-width: 600px) {
+      #fost-api .fa-head, #fost-api .fa-filters, #fost-api .fa-foot { padding-left: 12px; padding-right: 12px; }
+      #fost-api .fa-details dl { grid-template-columns: 1fr; gap: 0; }
+      #fost-api .fa-details dd { margin-bottom: 6px; }
+    }
+  </style>
+
+  <div class="fa-head">
+    <h3 class="fa-title">API legislation tracker</h3>
+    <span class="fa-status" aria-live="polite">Loading tracker…</span>
+  </div>
+  <form class="fa-filters" role="search" aria-label="Filter instruments" onsubmit="return false">
+    <label class="fa-search">Search<input type="search" name="q" placeholder="Title or summary"></label>
+    <label>Obligation<select name="obligation"></select></label>
+    <label>Strength<select name="strength"></select></label>
+    <label>Industry (ISIC)<select name="section"></select></label>
+    <label>Jurisdiction<select name="jurisdiction"></select></label>
+    <label>Status<select name="status"></select></label>
+    <button type="reset">Clear</button>
+  </form>
+  <div class="fa-scroll" role="region" aria-label="Instruments" tabindex="0">
+    <table>
+      <thead><tr></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="fa-empty" hidden></div>
+  </div>
+  <div class="fa-foot">
+    Source: <a class="fa-sheet" href="#" target="_blank" rel="noopener">FOSTBeat API legislation tracker</a>.
+    Industries: <a href="https://unstats.un.org/unsd/classifications/Econ/isic" target="_blank" rel="noopener">ISIC Rev. 5</a> (United Nations).
+    Open banking and open finance rules are tracked at <a href="https://accelerator.platformable.com" target="_blank" rel="noopener">accelerator.platformable.com</a>.
+  </div>
+
+  <script>
+  (function () {
+    var SHEET_ID = 'CHANGE-ME';
+    var SHEET_NAME = 'Instruments';
+    var REFRESH_MS = 10 * 60 * 1000;
+    var params = new URLSearchParams(location.search);
+    var sheetId = /^[\w-]{20,}$/.test(params.get('sheet') || '') ? params.get('sheet') : SHEET_ID;
+
+    var root = document.getElementById('fost-api');
+    var $ = function (s) { return root.querySelector(s); };
+    var statusEl = $('.fa-status'), form = $('.fa-filters'), tbody = $('tbody'), headRow = $('thead tr'), empty = $('.fa-empty');
+    $('.fa-sheet').href = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit?usp=sharing';
+
+    var OBLIGATIONS = { api: 'API', machine_readable: 'Machine-readable', interoperability: 'Interoperability' };
+    var STRENGTHS = { mandate: 'Mandate', recommend: 'Recommendation', standard: 'Standard' };
+    var STATUSES = { proposed: 'Proposed', adopted: 'Adopted', in_force: 'In force', partly_applicable: 'Partly applicable',
+      fully_applicable: 'Fully applicable', amended: 'Amended', repealed: 'Repealed', withdrawn: 'Withdrawn', lapsed: 'Lapsed' };
+    var STATUS_ORDER = Object.keys(STATUSES);
+    var CROSS = '*';                         // filter value for cross-sector instruments
+    var isic = { sections: {}, divisions: {} };
+
+    var rows = [], open = {}, sort = { key: 'last_changed_date', dir: -1 };
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+    function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+    function list(v) { return String(v || '').split(';').map(function (x) { return x.trim(); }).filter(Boolean); }
+    function yes(v) { return ['yes', 'true', '1'].indexOf(String(v || '').trim().toLowerCase()) >= 0; }
+    function link(u, text) { u = safeUrl(u); return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(text) + ' ↗</a>' : esc(text); }
+    function host(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'source'; } }
+    function name(r) { return r.short_name || r.title || r.instrument_id; }
+    function sections(r) {
+      var s = {};
+      list(r.isic_divisions).forEach(function (d) { var x = isic.divisions[d]; if (x) s[x.section] = true; });
+      return Object.keys(s).sort();
+    }
+    function changeUrl(r) { return safeUrl(r.last_change_source_url) || list(r.source_urls).filter(safeUrl)[0] || safeUrl(r.official_url); }
+
+    // ---- Columns ----------------------------------------------------------------
+    var COLUMNS = [
+      { key: 'name', label: 'Instrument', value: function (r) { return name(r).toLowerCase(); },
+        cell: function (r) {
+          return '<button type="button" class="fa-open" aria-expanded="' + !!open[r.instrument_id] + '" aria-controls="d-' + esc(r.instrument_id) + '">' +
+            esc(name(r)) + '</button>' + (r.short_name && r.title !== r.short_name ? '<span class="fa-sub">' + esc(r.title) + '</span>' : '');
+        } },
+      { key: 'jurisdiction', label: 'Jurisdiction', value: function (r) { return String(r.jurisdiction || '').toLowerCase(); },
+        cell: function (r) { return esc(r.jurisdiction); } },
+      { key: 'obligation_types', label: 'Obligations', value: function (r) { return list(r.obligation_types).join(','); },
+        cell: function (r) { return list(r.obligation_types).map(function (o) { return '<span class="fa-tag">' + esc(OBLIGATIONS[o] || o) + '</span>'; }).join(''); } },
+      { key: 'obligation_strength', label: 'Strength', value: function (r) { return r.obligation_strength || ''; },
+        cell: function (r) { var s = r.obligation_strength; return s ? '<span class="fa-tag fa-strength ' + esc(s) + '">' + esc(STRENGTHS[s] || s) + '</span>' : ''; } },
+      { key: 'isic', label: 'Industries', value: function (r) { return yes(r.cross_sector) ? '' : sections(r).join(''); },
+        cell: function (r) {
+          if (yes(r.cross_sector)) return '<span class="fa-tag">All sectors</span>';
+          return sections(r).map(function (s) { return '<span class="fa-tag" title="' + esc(isic.sections[s] || '') + '">' + esc(s) + '</span>'; }).join('');
+        } },
+      { key: 'status', label: 'Status', value: function (r) { var i = STATUS_ORDER.indexOf(r.status); return i < 0 ? 99 : i; },
+        cell: function (r) { return esc(STATUSES[r.status] || r.status); } },
+      { key: 'next_deadline_date', label: 'Next deadline', date: true, value: function (r) { return r.next_deadline_date || ''; },
+        cell: function (r) { return r.next_deadline_date ? esc(r.next_deadline_date) + (r.next_deadline_label ? '<span class="fa-sub">' + esc(r.next_deadline_label) + '</span>' : '') : ''; } },
+      { key: 'last_changed_date', label: 'Latest change', date: true, value: function (r) { return r.last_changed_date || ''; },
+        cell: function (r) { var u = changeUrl(r); return r.last_changed_date ? (u ? link(u, r.last_changed_date) + '<span class="fa-sub">' + esc(host(u)) + '</span>' : esc(r.last_changed_date)) : ''; } },
+    ];
+
+    function compare(a, b) {
+      var col = COLUMNS.filter(function (c) { return c.key === sort.key; })[0];
+      var x = col.value(a), y = col.value(b);
+      // Blank dates and blank values always go last, whichever way the column is sorted.
+      if ((x === '') !== (y === '')) return x === '' ? 1 : -1;
+      if (x < y) return -sort.dir;
+      if (x > y) return sort.dir;
+      return name(a).localeCompare(name(b));
+    }
+
+    // ---- Filters ----------------------------------------------------------------
+    var FILTERS = {
+      obligation: { all: 'All obligations', options: function () { return Object.keys(OBLIGATIONS).map(function (k) { return [k, OBLIGATIONS[k]]; }); },
+        match: function (r, v) { return list(r.obligation_types).indexOf(v) >= 0; } },
+      strength: { all: 'All strengths', options: function () { return Object.keys(STRENGTHS).map(function (k) { return [k, STRENGTHS[k]]; }); },
+        match: function (r, v) { return r.obligation_strength === v; } },
+      section: { all: 'All industries',
+        options: function () { return [[CROSS, 'Cross-sector']].concat(Object.keys(isic.sections).map(function (k) { return [k, k + ' ' + isic.sections[k]]; })); },
+        // A cross-sector instrument applies to every industry, so it matches every section.
+        match: function (r, v) { return yes(r.cross_sector) || (v !== CROSS && sections(r).indexOf(v) >= 0); } },
+      jurisdiction: { all: 'All jurisdictions',
+        options: function () {
+          var seen = {}; rows.forEach(function (r) { if (r.jurisdiction) seen[r.jurisdiction] = true; });
+          return Object.keys(seen).sort().map(function (k) { return [k, k]; });
+        },
+        match: function (r, v) { return r.jurisdiction === v; } },
+      status: { all: 'All statuses', options: function () { return Object.keys(STATUSES).map(function (k) { return [k, STATUSES[k]]; }); },
+        match: function (r, v) { return r.status === v; } },
+    };
+
+    function textMatch(r, q) {
+      if (!q) return true;
+      var hay = [r.title, r.short_name, r.summary, r.jurisdiction, r.issuing_body, r.standards_referenced].join(' ').toLowerCase();
+      return q.toLowerCase().split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+    }
+    function chosen() {
+      var c = {}; Object.keys(FILTERS).forEach(function (k) { c[k] = form.elements[k].value; }); return c;
+    }
+    function passes(r, c, skip) {
+      if (!textMatch(r, form.elements.q.value.trim())) return false;
+      return Object.keys(FILTERS).every(function (k) { return k === skip || !c[k] || FILTERS[k].match(r, c[k]); });
+    }
+    // Each option shows how many instruments it would leave, given the other filters.
+    function fillFilters() {
+      var c = chosen();
+      Object.keys(FILTERS).forEach(function (k) {
+        var f = FILTERS[k], sel = form.elements[k], base = rows.filter(function (r) { return passes(r, c, k); });
+        var html = '<option value="">' + esc(f.all) + ' (' + base.length + ')</option>';
+        f.options().forEach(function (o) {
+          var n = base.filter(function (r) { return f.match(r, o[0]); }).length;
+          if (n || c[k] === o[0]) html += '<option value="' + esc(o[0]) + '">' + esc(o[1]) + ' (' + n + ')</option>';
+        });
+        sel.innerHTML = html;
+        sel.value = c[k];                  // a property, not a selected attribute, so Clear resets to "All"
+      });
+    }
+
+    // ---- Rendering --------------------------------------------------------------
+    function details(r) {
+      var dl = [];
+      function add(label, html) { if (html) dl.push('<dt>' + esc(label) + '</dt><dd>' + html + '</dd>'); }
+      var official = safeUrl(r.official_url), change = changeUrl(r);
+      var check = !yes(r.verified) ? 'unverified'
+        : r.verified_by === 'official' ? 'verified: official source' + (change ? ' (' + link(change, host(change)) + ')' : '')
+        : 'verified: checked by a person';
+      add('Verification', check);
+      add('Who must comply', esc(r.who_must_comply));
+      add('Standards', esc(list(r.standards_referenced).join(', ')));
+      add('Issued by', esc(r.issuing_body));
+      add('Type', esc(String(r.instrument_type || '').replace(/_/g, ' ')));
+      var dates = [['Proposed', r.proposed_date], ['Adopted', r.adopted_date], ['In force', r.in_force_date],
+        ['Applies from', r.applies_from_date], ['Next deadline', r.next_deadline_date && (r.next_deadline_date + (r.next_deadline_label ? ': ' + r.next_deadline_label : ''))]]
+        .filter(function (d) { return d[1]; }).map(function (d) { return esc(d[0]) + ' ' + esc(d[1]); });
+      add('Dates', dates.join('<br>'));
+      add('Industries', yes(r.cross_sector) ? 'All sectors (cross-sector)'
+        : list(r.isic_divisions).map(function (d) { var x = isic.divisions[d]; return esc(d) + (x ? ' ' + esc(x.title) : ''); }).join('<br>'));
+      var links = [];
+      if (official) links.push('<li>' + link(official, 'Official text') + '</li>');
+      list(r.source_urls).filter(function (u) { return safeUrl(u) && u !== official; })
+        .forEach(function (u) { links.push('<li>' + link(u, host(u)) + '</li>'); });
+      add('Links', links.length ? '<ul>' + links.join('') + '</ul>' : '');
+      return '<tr class="fa-details" id="d-' + esc(r.instrument_id) + '"><td colspan="' + COLUMNS.length + '"><div class="fa-panel">' +
+        (r.summary ? '<p>' + esc(r.summary) + '</p>' : '') + '<dl>' + dl.join('') + '</dl></div></td></tr>';
+    }
+
+    function renderHead() {
+      headRow.innerHTML = COLUMNS.map(function (c) {
+        var s = c.key === sort.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none';
+        return '<th scope="col" aria-sort="' + s + '"><button type="button" data-key="' + c.key + '">' + esc(c.label) + '</button></th>';
+      }).join('');
+    }
+
+    function render() {
+      fillFilters();
+      var c = chosen();
+      var shown = rows.filter(function (r) { return passes(r, c); }).sort(compare);
+      tbody.innerHTML = shown.map(function (r) {
+        return '<tr data-id="' + esc(r.instrument_id) + '">' + COLUMNS.map(function (col) {
+          return '<td' + (col.date ? ' class="fa-date"' : '') + '>' + col.cell(r) + '</td>';
+        }).join('') + '</tr>' + (open[r.instrument_id] ? details(r) : '');
+      }).join('');
+      empty.hidden = shown.length > 0;
+      empty.textContent = rows.length ? 'No instruments match these filters.' : 'No instruments yet.';
+      statusEl.textContent = shown.length + ' of ' + rows.length + ' instruments';
+    }
+
+    headRow.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var key = b.getAttribute('data-key');
+      // Dates start newest first, except the next deadline, which starts with the soonest.
+      if (sort.key === key) sort.dir = -sort.dir;
+      else sort = { key: key, dir: key === 'last_changed_date' ? -1 : 1 };
+      renderHead(); render();
+    });
+    tbody.addEventListener('click', function (e) {
+      var b = e.target.closest('.fa-open'); if (!b) return;
+      var id = b.closest('tr').getAttribute('data-id');
+      open[id] = !open[id]; render();
+      var again = tbody.querySelector('tr[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"] .fa-open');
+      if (again) again.focus();
+    });
+    form.addEventListener('input', render);
+    form.addEventListener('reset', function (e) {
+      e.preventDefault();
+      form.elements.q.value = '';
+      Object.keys(FILTERS).forEach(function (k) { form.elements[k].value = ''; });
+      render();
+    });
+
+    // ---- Data -------------------------------------------------------------------
+    // Typed sheet cells come back as Date(y,m,d) (month from 0); show them as YYYY-MM-DD.
+    function cellValue(cell) {
+      if (!cell || cell.v == null) return '';
+      var m = /^Date\((\d+),(\d+),(\d+)/.exec(cell.v);
+      if (m) return m[1] + '-' + ('0' + (+m[2] + 1)).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+      if (typeof cell.v === 'string') return cell.v.trim();
+      if (typeof cell.v === 'boolean') return cell.v ? 'yes' : 'no';
+      return cell.f != null ? String(cell.f) : String(cell.v);
+    }
+    function loadSheet() {
+      var url = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/gviz/tq?tqx=out:json&headers=1&sheet=' +
+        encodeURIComponent(SHEET_NAME) + '&_=' + Date.now();
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function (text) {
+        var json = JSON.parse(text.slice(text.indexOf('(') + 1, text.lastIndexOf(')')));
+        if (json.status === 'error') throw new Error('sheet not readable');
+        var cols = json.table.cols.map(function (c) { return (c.label || c.id).trim().toLowerCase().replace(/\s+/g, '_'); });
+        return json.table.rows.map(function (r) {
+          var o = {};
+          (r.c || []).forEach(function (cell, i) { o[cols[i]] = cellValue(cell); });
+          o.status = String(o.status || '').toLowerCase();
+          o.obligation_strength = String(o.obligation_strength || '').toLowerCase();
+          o.verified_by = String(o.verified_by || '').toLowerCase();
+          return o;
+        }).filter(function (o) { return o.instrument_id && yes(o.in_scope); });
+      });
+    }
+    function loadIsic() {
+      return fetch('schema/isic-rev5-divisions.json').then(function (r) { return r.json(); }).then(function (j) {
+        isic.sections = j.sections;
+        j.divisions.forEach(function (d) { isic.divisions[d.code] = d; });
+      }).catch(function () { /* the table still works; industries just show no titles */ });
+    }
+    function refresh() {
+      if (sheetId === 'CHANGE-ME') { statusEl.textContent = 'Sheet not connected yet'; return Promise.resolve(); }
+      return loadSheet().then(function (r) { rows = r; render(); }).catch(function (e) {
+        statusEl.textContent = 'Could not load the tracker (' + e.message + ')';
+      });
+    }
+
+    renderHead();
+    loadIsic().then(refresh);
+    setInterval(refresh, REFRESH_MS);
+  })();
+  </script>
+</div>
+</body>
+</html>
