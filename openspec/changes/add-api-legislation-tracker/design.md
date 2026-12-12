@@ -95,7 +95,7 @@ Discovery and apply run in one workflow, in sequence, so the sheet is never writ
 - **The call:** an n8n HTTP Request node posts to `https://api.anthropic.com/v1/messages` with model `claude-haiku-5-5`. A Header Auth credential supplies `x-api-key`, and the node also sends `anthropic-version`.
 - **The response:** `output_config.format` carries a JSON schema built from the event and classification fields, so every reply is valid JSON. `output_config.effort` is set to `low`, because classification doesn't benefit from deeper thinking. `max_tokens` is 4096.
 - **Errors:** handled as in the moratorium tracker. The node keeps the API's own error body, retries once on 5xx and 529, and the report shows the first error.
-- **Cost:** about $0.0005 a record at list prices ($0.10 / $0.50 per million input / output tokens).
+- **Cost:** about $0.001 a record at list prices ($0.10 / $0.50 per million input / output tokens); the first real run cost $0.051 for 60 records.
 - *Alternative considered:* Gemini Flash Lite on the free tier. It was rejected because of the daily caps that stalled the moratorium catch-up, and because structured outputs make parsing simpler.
 
 ### 3a. How each source finds records
