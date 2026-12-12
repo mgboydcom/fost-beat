@@ -278,7 +278,9 @@ for (const r of records) {
   seen.add(lc(r.url));
   gated.push(r);
 }
-gated.sort((a, b) => String(a.date).localeCompare(String(b.date)));   // oldest first: a capped catch-up continues where it stopped
+// Official sources first, then news; oldest first within each, so a capped catch-up continues where it stopped.
+const rank = c => (c.source_kind === 'news' ? 1 : 0);
+gated.sort((a, b) => rank(a) - rank(b) || String(a.date).localeCompare(String(b.date)));
 const limited = gated.slice(0, cfg.maxItemsPerRun);
 const meta = { _stats: stats, _notChecked: gated.length - limited.length };
 const out = limited.map(r => {
@@ -318,7 +320,14 @@ cands.forEach((c, idx) => {
   const a = answers[idx] || {};
   if (a.type === 'error' || a.error) {
     claudeErrors++;
-    if (!firstClaudeError) { const e = a.error || {}; firstClaudeError = [e.type, e.message || e.description].filter(Boolean).join(': ').slice(0, 400); }
+    if (!firstClaudeError) {
+      // Claude API errors are { type: 'error', error: { type, message } }; errors raised by n8n itself (no
+      // credential chosen, a network failure) can be a plain string or carry message/description/cause.
+      const e = a.error, msg = typeof e === 'string' ? e
+        : [e && e.type, e && (e.message || e.description), e && e.cause && (e.cause.message || e.cause.code), a.message]
+            .filter(Boolean).join(': ');
+      firstClaudeError = (msg || JSON.stringify(a).slice(0, 300)).slice(0, 400);
+    }
     return;
   }
   for (const k of Object.keys(usage)) usage[k] += Number((a.usage || {})[k] || 0);
