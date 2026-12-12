@@ -78,7 +78,7 @@ The full schema is `schema/api-legislation.schema.json` (draft 2020-12, `additio
  discovery workflow (every 2 days, 08:00 Madrid)
    Sources tab -> Federal Register / EUR-Lex SPARQL / GovInfo+Congress.gov /
                   legislation.gov.uk / Google News
-     -> keyword filter (no bare "API")
+     -> keyword filter: source full-text match, or terms in title/summary (no bare "API")
      -> Claude Haiku 5.5, structured output
      -> match official ids against Instruments
      -> append to Events (pending), skip URLs already logged
@@ -97,6 +97,20 @@ Discovery and apply run in one workflow, in sequence, so the sheet is never writ
 - **Errors:** handled as in the moratorium tracker. The node keeps the API's own error body, retries once on 5xx and 529, and the report shows the first error.
 - **Cost:** about $0.0005 a record at list prices ($0.10 / $0.50 per million input / output tokens).
 - *Alternative considered:* Gemini Flash Lite on the free tier. It was rejected because of the daily caps that stalled the moratorium catch-up, and because structured outputs make parsing simpler.
+
+### 3a. How each source finds records
+Tested in December 2026: the Federal Register's full-text search found 18 November rules using the terms, but only 1 had them in its title or abstract. So the source's own search does the term matching wherever it can.
+
+| Source | Search | Counts as a term match |
+|---|---|---|
+| Federal Register | full text, `RULE` + `PRORULE`, publication date in window | yes |
+| GovInfo (+ Congress.gov) | full text, `collection:BILLS`, publish date in window | yes |
+| legislation.gov.uk | `text=` full-text search feed, filtered to entries updated in window | yes |
+| Google News | one RSS query per `news_query` source row | yes |
+| EUR-Lex (Cellar SPARQL), query 1 | acts dated in window whose English title contains a term | yes, from the title |
+| EUR-Lex (Cellar SPARQL), query 2 | acts dated in window that are based on or amend a CELEX number in the table (`cdm:resource_legal_based_on_resource_legal`, `cdm:resource_legal_amends_resource_legal`) | yes, tracked-instrument change; matched by CELEX |
+
+Query 2 returned 4 acts based on the Data Act, including Commission Recommendation 32026H2394 (29 Oct 2026).
 
 ### 4. Matching by official identifiers
 An event matches an instrument by, in order: CELEX number; Federal Register document number or CFR citation; bill number; then exact `official_url`. Titles are never used for automatic matching. Anything unmatched becomes a candidate for review. This avoids the name-matching problems seen in the moratorium tracker.
