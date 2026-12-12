@@ -67,6 +67,8 @@ const reply = o => ({ json: { type: 'message', stop_reason: 'end_turn', usage: {
     official_ids: { celex: '', federal_register_doc: '', cfr_citation: '', bill_number: '', other: '' }, confidence: 0.9, reviewer_note: '', ...o }) }] } });
 function claude(c, scenario) {
   if (c._none) return { json: { type: 'error', error: { type: 'not_found_error', message: 'placeholder' } } };
+  // n8n's own failure (no credential chosen on the node), which arrives as a plain string, not an API error body
+  if (scenario === 'n8n-error') return { json: { error: 'Credentials not found' } };
   if (scenario === 'quota') return { json: { type: 'error', error: { type: 'rate_limit_error', message: 'Number of request tokens has exceeded your per-minute rate limit' } } };
   if (c.instrument_id === 'us-cms-pfs-2027') return reply({ event_type: 'adopted', event_date: '2026-11-09', status: 'adopted', confidence: 0.9 });
   if (/32026D0179/.test(c.url)) return reply({ event_type: 'guidance_issued', confidence: 0.5 });                 // low confidence
@@ -95,7 +97,9 @@ function simulate(scenario = 'main') {
   };
   // Config with a catch-up window covering the fixtures; "today" pinned for repeatable deadline checks
   const cfgCode = code('Config').replace("fromDate: '',", "fromDate: '2025-06-01',").replace("toDate: '',", "toDate: '2026-12-11',")
-    .replace('cfg.today = ymd(new Date());', `cfg.today = '${TODAY}';`);
+    .replace('cfg.today = ymd(new Date());', `cfg.today = '${TODAY}';`)
+    // The fixtures hold more than 60 records; raise the cap so every source reaches Claude, except in the cap test.
+    .replace('maxItemsPerRun: 60,', scenario === 'cap' ? 'maxItemsPerRun: 3,' : 'maxItemsPerRun: 500,');
   out['Config'] = nodeFn(['$', '$input'], cfgCode)();
   let sources = SOURCES();
   if (scenario === 'empty') sources = [];
@@ -250,6 +254,21 @@ const tests = {
     const o = simulate('overloaded');
     assert.strictEqual(o.retries.filter(r => !r.json._none).length, 1);
     assert.ok(eventFor(o, 'us-cms-pfs-2027'), 'retried answer used');
+  },
+  'an error raised by n8n itself (no Claude credential) is named in the report'() {
+    const r = simulate('n8n-error');
+    assert.strictEqual(r.meta.claudeErrors, r.cands.filter(c => !c._none).length);
+    assert.strictEqual(r.meta.firstClaudeError, 'Credentials not found');
+    assert.match(r.report.html, /first: Credentials not found/);
+  },
+  'when the per-run cap is reached, official sources go to Claude before news'() {
+    const all = simulate().cands.filter(c => !c._none);
+    assert.ok(all.filter(c => c.source_kind !== 'news').length >= 3 && all.some(c => c.source_kind === 'news'), 'fixture has both');
+    const r = simulate('cap');
+    const sent = r.cands.filter(c => !c._none);
+    assert.strictEqual(sent.length, 3);
+    assert.ok(sent.every(c => c.source_kind !== 'news'), sent.map(c => c.source_id).join(', '));
+    assert.ok(r.meta.notChecked > 0);
   },
   // ---- 4.1 apply ----
   'an official, matched, confident event updates its instrument and credits its source'() {
