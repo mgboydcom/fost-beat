@@ -13,7 +13,7 @@
   and embed it in the post with an iframe instead:
 
     <iframe src="https://mgboydcom.github.io/fost-beat/moratorium-tracker/moratorium-map.html" title="Data centre moratorium map"
-            style="width:100%;height:1100px;border:0" loading="lazy"></iframe>
+            style="width:100%;height:1400px;border:0" loading="lazy"></iframe>
 
   Data is read live from the Google Sheet on every page load (and every
   10 minutes while the page is open), so new rows appear automatically.
@@ -36,7 +36,7 @@
       --fm-ink: #1d2433; --fm-muted: #5b6475; --fm-line: #dde1e8; --fm-bg: #ffffff;
       --fm-adopted: #c0392b; --fm-proposed: #e08a1e; --fm-extended: #7b3fa0;
       --fm-lifted: #2e8b57; --fm-rejected: #6b7280; --fm-other: #2563eb;
-      --fm-ban: #7f1d1d;
+      --fm-ban: #7f1d1d; --fm-paused: #be185d;
       --fm-ocean: #b5d8e2;                                   /* shown beyond the edge of the world */
       --fm-tiles: saturate(.85) brightness(1.05) contrast(.95);
       font-family: inherit; color: var(--fm-ink); background: var(--fm-bg);
@@ -54,10 +54,35 @@
       font: inherit; font-size: .8rem; color: var(--fm-ink); line-height: 1.3; }
     #fost-mora .fm-chip[aria-pressed="false"] { opacity: .45; }
     #fost-mora .fm-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-    /* The map fills the rest of the frame, so the iframe's height sets the map size. */
-    #fost-mora { display: flex; flex-direction: column; height: 100vh; min-height: 520px; }
-    #fost-mora .fm-map { flex: 1 1 auto; min-height: 300px; width: 100%; margin-top: 10px; z-index: 0;
+    /* The map takes about half the frame; the table of entries sits below it. */
+    #fost-mora .fm-map { height: clamp(300px, 50vh, 560px); width: 100%; margin-top: 10px; z-index: 0;
       background: var(--fm-ocean); }
+    #fost-mora .fm-tablebar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-end; justify-content: space-between;
+      padding: 10px 16px; border-top: 1px solid var(--fm-line); }
+    #fost-mora .fm-tablebar label { display: flex; flex-direction: column; gap: 2px; font-size: .72rem; color: var(--fm-muted);
+      flex: 0 1 320px; min-width: 0; }
+    #fost-mora .fm-tablebar input { font: inherit; font-size: .82rem; color: var(--fm-ink); padding: 5px 6px; width: 100%;
+      border: 1px solid var(--fm-line); border-radius: 6px; background: #fff; min-width: 0; }
+    #fost-mora .fm-count { font-size: .8rem; color: var(--fm-muted); }
+    /* The table scrolls inside its own area (and sideways on phones). */
+    #fost-mora .fm-scroll { max-height: 520px; overflow: auto; border-top: 1px solid var(--fm-line); }
+    #fost-mora table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: .84rem; }
+    #fost-mora th, #fost-mora td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--fm-line); }
+    #fost-mora thead th { position: sticky; top: 0; background: #f4f6f9; z-index: 1; font-size: .75rem; white-space: nowrap; }
+    #fost-mora thead th button { all: unset; cursor: pointer; font-weight: 600; }
+    #fost-mora thead th button:focus-visible { outline: 2px solid var(--fm-other); outline-offset: 2px; }
+    #fost-mora thead th[aria-sort="ascending"] button::after { content: " ▲"; font-size: .65rem; }
+    #fost-mora thead th[aria-sort="descending"] button::after { content: " ▼"; font-size: .65rem; }
+    #fost-mora td.fm-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #fost-mora .fm-sub { display: block; color: var(--fm-muted); font-size: .75rem; margin-top: 2px; }
+    #fost-mora .fm-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+      color: #fff; font-size: .72rem; font-weight: 600; text-transform: capitalize; }
+    #fost-mora td a { color: var(--fm-other); }
+    #fost-mora .fm-empty { padding: 20px 16px; color: var(--fm-muted); }
+    @media (max-width: 600px) {
+      #fost-mora .fm-head, #fost-mora .fm-filters, #fost-mora .fm-tablebar, #fost-mora .fm-foot { padding-left: 12px; padding-right: 12px; }
+      #fost-mora .fm-tablebar label { flex-basis: 100%; }
+    }
     /* Soften the basemap (keeps the light-blue sea, tones down roads and parks) so the markers stand out. */
     #fost-mora .leaflet-tile-pane { filter: var(--fm-tiles); }
     #fost-mora .fm-foot { padding: 8px 16px; font-size: .75rem; color: var(--fm-muted);
@@ -81,6 +106,14 @@
   </div>
   <div class="fm-filters" role="group" aria-label="Filter by action type"></div>
   <div class="fm-map" role="region" aria-label="Map of data centre moratoriums"></div>
+  <div class="fm-tablebar">
+    <label>Search entries <input type="search" name="q" placeholder="Place, headline or scope"></label>
+    <span class="fm-count" aria-live="polite"></span>
+  </div>
+  <div class="fm-scroll" tabindex="0" role="region" aria-label="Table of entries">
+    <table><thead></thead><tbody></tbody></table>
+    <div class="fm-empty" hidden>No entries match.</div>
+  </div>
   <div class="fm-foot">
     Source: <a href="https://docs.google.com/spreadsheets/d/1Rcciv20Lippo6uRTu_Sk33c1Vul8lq2kcvz4NfkEdsk/edit?usp=sharing"
       target="_blank" rel="noopener">FOSTBeat data centre moratorium tracker</a>.
@@ -100,7 +133,7 @@
     var statusEl = root.querySelector('.fm-status');
     var filtersEl = root.querySelector('.fm-filters');
     var css = getComputedStyle(root);
-    var KNOWN = ['ban', 'adopted', 'proposed', 'extended', 'lifted', 'rejected'];
+    var KNOWN = ['ban', 'adopted', 'proposed', 'extended', 'paused', 'lifted', 'rejected'];
     function colorFor(type) {
       var key = KNOWN.indexOf(type) >= 0 ? type : 'other';
       return css.getPropertyValue('--fm-' + key).trim();
@@ -286,12 +319,96 @@
       hidden[t] = !hidden[t];
       btn.setAttribute('aria-pressed', String(!hidden[t]));
       render();
+      renderTable();
     });
+
+    // ---- Table -------------------------------------------------------------------
+    // Lists every entry the filter chips leave switched on, including any the map could not place.
+    var allRows = [];
+    var sort = { key: 'date_logged', dir: -1 };
+    var searchEl = root.querySelector('.fm-tablebar input');
+    var countEl = root.querySelector('.fm-count');
+    var theadEl = root.querySelector('thead');
+    var tbodyEl = root.querySelector('tbody');
+    var emptyEl = root.querySelector('.fm-empty');
+    function place(r) {
+      return [r.jurisdiction, r.country].filter(Boolean)
+        .filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ');
+    }
+    function verifiedText(r) {
+      var v = String(r.verified || '').trim().toLowerCase();
+      if (v === 'yes') return String(r.verified_by).toLowerCase() === 'official' ? 'Official source' : 'Yes';
+      return v === 'rejected' ? 'Rejected' : 'Not yet';
+    }
+    var COLUMNS = [
+      { key: 'date_logged', label: 'Logged', date: true, value: function (r) { return String(r.date_logged || ''); },
+        cell: function (r) { return esc(r.date_logged); } },
+      { key: 'place', label: 'Place', value: function (r) { return place(r).toLowerCase(); },
+        cell: function (r) { return esc(place(r)) + (r.level ? '<span class="fm-sub">' + esc(r.level) + '</span>' : ''); } },
+      { key: 'action_type', label: 'Status', value: function (r) { var i = KNOWN.indexOf(r.action_type); return i < 0 ? 99 : i; },
+        cell: function (r) { return '<span class="fm-tag" style="background:' + colorFor(r.action_type) + '">' + esc(r.action_type) + '</span>'; } },
+      { key: 'headline', label: 'What happened', value: function (r) { return String(r.headline || r.scope || '').toLowerCase(); },
+        cell: function (r) {
+          var src = safeUrl(r.source_url), text = r.headline || 'Source';
+          return (src ? '<a href="' + esc(src) + '" target="_blank" rel="noopener">' + esc(text) + ' ↗</a>' : esc(r.headline)) +
+            (r.scope ? '<span class="fm-sub">' + esc(r.scope) + '</span>' : '');
+        } },
+      { key: 'effective_date', label: 'Effective', date: true, value: function (r) { return String(r.effective_date || ''); },
+        cell: function (r) { return esc(r.effective_date) + (r.expiry ? '<span class="fm-sub">until ' + esc(r.expiry) + '</span>' : ''); } },
+      { key: 'verified', label: 'Verified', value: function (r) { return verifiedText(r); },
+        cell: function (r) {
+          var t = verifiedText(r), official = safeUrl(r.official_source_url);
+          return t === 'Official source' && official
+            ? '<a href="' + esc(official) + '" target="_blank" rel="noopener">' + t + ' ↗</a>' : esc(t);
+        } }
+    ];
+    function compare(a, b) {
+      var col = COLUMNS.filter(function (c) { return c.key === sort.key; })[0];
+      var x = col.value(a), y = col.value(b);
+      // Blank values always go last, whichever way the column is sorted.
+      if ((x === '') !== (y === '')) return x === '' ? 1 : -1;
+      if (x < y) return -sort.dir;
+      if (x > y) return sort.dir;
+      return place(a).localeCompare(place(b));
+    }
+    function renderTable() {
+      theadEl.innerHTML = '<tr>' + COLUMNS.map(function (c) {
+        var s = c.key === sort.key ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none';
+        return '<th scope="col" aria-sort="' + s + '"><button type="button" data-key="' + c.key + '">' + esc(c.label) + '</button></th>';
+      }).join('') + '</tr>';
+      var q = searchEl.value.trim().toLowerCase();
+      var shown = allRows.filter(function (r) {
+        if (hidden[r.action_type]) return false;
+        if (!q) return true;
+        return [place(r), r.headline, r.scope, r.summary].join(' ').toLowerCase().indexOf(q) >= 0;
+      }).sort(compare);
+      tbodyEl.innerHTML = shown.map(function (r) {
+        return '<tr>' + COLUMNS.map(function (c) {
+          return '<td' + (c.date ? ' class="fm-date"' : '') + '>' + c.cell(r) + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      emptyEl.hidden = shown.length > 0;
+      countEl.textContent = shown.length + ' of ' + allRows.length + ' entries';
+    }
+    theadEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-key]');
+      if (!btn) return;
+      var key = btn.getAttribute('data-key');
+      var col = COLUMNS.filter(function (c) { return c.key === key; })[0];
+      if (sort.key === key) sort.dir = -sort.dir;
+      else sort = { key: key, dir: col.date ? -1 : 1 };
+      renderTable();
+      var again = theadEl.querySelector('button[data-key="' + key + '"]');
+      if (again) again.focus();
+    });
+    searchEl.addEventListener('input', renderTable);
 
     function refresh() {
       return Promise.all([loadSheet(), prebuilt]).then(function (res) {
         var rows = res[0];
         renderFilters(rows);
+        allRows = rows;
+        renderTable();
         var byKey = {};
         var next = [];
         var pending = rows.length;

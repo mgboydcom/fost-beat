@@ -214,6 +214,12 @@
       var cc = codes(r);
       return cc.indexOf(c) >= 0 || (EU_MEMBERS.indexOf(c) >= 0 && cc.indexOf('EU') >= 0);
     }
+    // The date a row last changed. Rows that have not changed since they were added (the seed rows,
+    // whose date is the import date) show none.
+    function changed(r) {
+      var d = r.last_changed_date || '';
+      return d && !r.last_change_event_id && d === (r.created_date || '') ? '' : d;
+    }
     function changeUrl(r) { return safeUrl(r.last_change_source_url) || list(r.source_urls).filter(safeUrl)[0] || safeUrl(r.official_url); }
 
     // ---- Columns ----------------------------------------------------------------
@@ -238,8 +244,8 @@
         cell: function (r) { return esc(STATUSES[r.status] || r.status); } },
       { key: 'next_deadline_date', label: 'Next deadline', date: true, value: function (r) { return r.next_deadline_date || ''; },
         cell: function (r) { return r.next_deadline_date ? esc(r.next_deadline_date) + (r.next_deadline_label ? '<span class="fa-sub">' + esc(r.next_deadline_label) + '</span>' : '') : ''; } },
-      { key: 'last_changed_date', label: 'Latest change', date: true, value: function (r) { return r.last_changed_date || ''; },
-        cell: function (r) { var u = changeUrl(r); return r.last_changed_date ? (u ? link(u, r.last_changed_date) + '<span class="fa-sub">' + esc(host(u)) + '</span>' : esc(r.last_changed_date)) : ''; } },
+      { key: 'last_changed_date', label: 'Latest change', date: true, value: changed,
+        cell: function (r) { var d = changed(r), u = changeUrl(r); return d ? (u ? link(u, d) + '<span class="fa-sub">' + esc(host(u)) + '</span>' : esc(d)) : ''; } },
     ];
 
     function compare(a, b) {

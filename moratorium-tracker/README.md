@@ -56,13 +56,18 @@ The blog (Next.js with a Strapi backend) inserts post HTML with `innerHTML`, whi
 ```html
 <iframe src="https://mgboydcom.github.io/fost-beat/moratorium-tracker/moratorium-map.html"
         title="Data centre moratorium map"
-        style="width:100%;height:1100px;border:0" loading="lazy"></iframe>
+        style="width:100%;height:1400px;border:0" loading="lazy"></iframe>
 ```
 
-The map fills whatever height the iframe gives it. It reads the sheet on every page load and
-every 10 minutes while open. Dots are coloured by `action_type` (adopted, proposed, extended,
-lifted, rejected, ban; anything else is blue), with filter buttons and counts above the map.
-Several actions in one place share one dot.
+The map takes about half the frame (300 to 560px tall), with a table of entries below it. The page
+reads the sheet on every page load and every 10 minutes while open. Dots are coloured by
+`action_type` (ban, adopted, proposed, extended, paused, lifted, rejected; anything else is blue),
+with filter buttons and counts above the map. Several actions in one place share one dot.
+
+The table lists every entry the filter buttons leave switched on, including any the map could not
+place: date logged, place, status, headline (linked to its source) with its scope, effective date
+and verification. Columns sort by clicking their heading (newest logged first by default), a search
+box narrows it, and it scrolls inside its own area. Test it with `node tests/test_page.js`.
 Only one copy of the world is shown (no repeats when panning or zooming out); the sea colour
 and basemap softening are the `--fm-ocean` and `--fm-tiles` CSS variables at the top of the page.
 

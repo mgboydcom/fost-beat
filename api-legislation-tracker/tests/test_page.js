@@ -37,6 +37,9 @@ Object.assign(byId('eu-data-act-2023-2854'), { last_changed_date: '2026-12-10', 
 const second = body.find(r => r.in_scope === 'yes' && r.instrument_id !== 'eu-data-act-2023-2854' && r.obligation_types.includes('machine_readable'));
 Object.assign(second, { last_changed_date: '2026-12-11', next_deadline_date: '2027-01-01', next_deadline_label: 'First reports due' });
 body.forEach((r, i) => { if (!['2026-12-10', '2026-12-11'].includes(r.last_changed_date)) r.last_changed_date = `2026-0${1 + (i % 9)}-15`; });
+// A seed row that has not changed since it was added: its date is the import date, so the page shows none.
+const unchanged = body.find(r => r.in_scope === 'yes' && r.created_date && !['2026-12-10', '2026-12-11'].includes(r.last_changed_date));
+Object.assign(unchanged, { last_changed_date: unchanged.created_date, last_change_event_id: '' });
 
 // gviz: the same wrapper and shape Google returns; one typed date column to check Date(y,m,d) handling
 const gviz = () => 'google.visualization.Query.setResponse(' + JSON.stringify({ status: 'ok', table: {
@@ -87,6 +90,10 @@ const server = http.createServer((req, res) => {
     const a = await page.$('tr[data-id="eu-data-act-2023-2854"] td:nth-child(8) a');
     assert.strictEqual(await a.textContent(), '2026-12-10 ↗');
     assert.match(await a.getAttribute('href'), /eur-lex\.europa\.eu.*32026H2394/);
+  });
+  await test('seed rows that never changed show no latest change and sort last', async () => {
+    assert.strictEqual((await page.textContent(`tr[data-id="${unchanged.instrument_id}"] td:nth-child(8)`)).trim(), '');
+    assert.strictEqual((await names()).slice(-1)[0], unchanged.instrument_id);
   });
   await test('5.2 filter by obligation type "machine-readable", with counts', async () => {
     const label = await page.$eval('select[name=obligation] option[value=machine_readable]', o => o.textContent);
