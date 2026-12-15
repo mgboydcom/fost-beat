@@ -17,6 +17,10 @@ The page SHALL read the `Instruments` tab live from the Google Sheet each time i
 - **WHEN** an instrument's latest change came from EUR-Lex
 - **THEN** its row shows the change date linked to the EUR-Lex page
 
+#### Scenario: Seed rows that never changed
+- **WHEN** an instrument has no `last_change_event_id` and its `last_changed_date` is its `created_date` (a seed row, dated the day it was imported)
+- **THEN** its latest change is blank, and it sorts after the instruments that have changed
+
 ### Requirement: Sorting gives a timeline
 Each column SHALL be sortable. By default, the table SHALL be sorted by latest change date, newest first, so it reads as a timeline. Sorting by next deadline SHALL list the soonest upcoming deadlines first and put instruments without one last.
 
