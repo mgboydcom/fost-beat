@@ -94,6 +94,7 @@ dialog textarea{min-height:200px;font-family:var(--f-mono);font-size:12px}
 .img-preview{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
 .crop{position:relative;max-width:100%;overflow:hidden;border-radius:8px;touch-action:none;user-select:none;margin:0 0 8px}
 .crop[hidden]{display:none}
+.row[hidden]{display:none}
 .crop canvas{display:block;width:100%;height:100%}
 .crop-frame{position:absolute;cursor:move;outline:2px solid var(--accent);box-shadow:0 0 0 9999px color-mix(in srgb,#000 45%,transparent)}
 .crop-frame:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 3px var(--accent),0 0 0 9999px color-mix(in srgb,#000 45%,transparent)}
@@ -121,6 +122,7 @@ a.btn{text-decoration:none}
   <nav class="picker" id="picker" aria-label="Block type">
     <div class="picker-group" role="group" aria-labelledby="pk-blog"><span class="picker-label" id="pk-blog">Blog blocks</span><div class="picker-row" id="picker-blog"></div></div>
     <div class="picker-group" role="group" aria-labelledby="pk-img"><span class="picker-label" id="pk-img">Newsletter images</span><div class="picker-row" id="picker-img"></div></div>
+    <div class="picker-group" role="group" aria-labelledby="pk-feature"><span class="picker-label" id="pk-feature">Blog images</span><div class="picker-row" id="picker-feature"></div></div>
   </nav>
 
   <div class="grid" id="blog-ui">
@@ -192,6 +194,29 @@ a.btn{text-decoration:none}
       <p class="hint">Upload the downloaded file in beehiiv: the thumbnail as the post thumbnail, the banner as an image in the email.</p>
     </section>
   </div>
+
+  <div class="grid" id="feature-ui" hidden>
+    <section class="panel" aria-labelledby="fi-title">
+      <h2 id="fi-title">Feature image</h2>
+      <p class="blurb">The blog post's feature image: the photo only, 1280 × 720. Nothing leaves your browser.</p>
+      <label class="f"><span>Photo</span><input type="file" id="fi-file" accept="image/png,image/jpeg,image/webp"></label>
+      <div class="crop" id="fi-crop" hidden>
+        <canvas id="fi-crop-canvas" aria-hidden="true"></canvas>
+        <div class="crop-frame" id="fi-crop-frame" role="group" tabindex="0"><span class="crop-handle" id="fi-crop-handle" aria-hidden="true"></span></div>
+      </div>
+      <p class="hint" id="fi-crop-hint" hidden>Drag the frame to choose the part of the photo used; drag its corner, or use Shift and the arrow keys, to resize it.</p>
+      <div class="row" id="fi-crop-instead-row" hidden><button class="btn ghost small" type="button" id="fi-crop-instead">Crop instead</button></div>
+    </section>
+
+    <section class="preview-col" aria-label="Feature image preview and download">
+      <canvas id="fi-canvas" class="img-preview" role="img" aria-label="Feature image preview: no photo chosen yet" width="1280" height="720"></canvas>
+      <div id="fi-messages"></div>
+      <div class="row">
+        <button class="btn" type="button" id="fi-download" disabled>Download image</button>
+      </div>
+      <p class="hint">Then set the downloaded file on the post with the Feature image tool in the ME dashboard: it drafts the alt text, adds the image to the media library and sets the post's feature image.</p>
+    </section>
+  </div>
 </div>
 
 <dialog id="import">
@@ -210,6 +235,7 @@ a.btn{text-decoration:none}
 <script type="module">
 import { BLOCKS, defaults, itemDefaults, missing, linkProblems, render, decodeSource, esc, uid } from "./blocks.js";
 import { initNewsletterImages } from "./newsletter-ui.js";
+import { initFeatureImage } from "./feature-image-ui.js";
 
 const $ = s => document.querySelector(s);
 const store = {
@@ -259,7 +285,7 @@ BLOCKS.forEach(b => {
 });
 
 function select(b, preset) {
-  images.hide(); $("#blog-ui").hidden = false;
+  images.hide(); feature.hide(); $("#blog-ui").hidden = false;
   block = b; store.set("last", b.type); blockId = uid();
   data = preset || store.get(draftKey(b.type)) || defaults(b);
   pick(b.type);
@@ -424,6 +450,7 @@ $("#import-go").addEventListener("click", () => {
 });
 
 const images = initNewsletterImages({ $, store, say });
+const feature = initFeatureImage({ $, say, title: article && new URLSearchParams(location.search).get("title")?.trim() ? article.title : "" });
 images.types.forEach(({ type, name }) => {
   const btn = document.createElement("button");
   btn.type = "button"; btn.textContent = name; btn.dataset.type = "img:" + type;
@@ -431,13 +458,26 @@ images.types.forEach(({ type, name }) => {
   $("#picker-img").appendChild(btn);
 });
 function showImage(type) {
-  $("#blog-ui").hidden = true;
+  $("#blog-ui").hidden = true; feature.hide();
   store.set("last", "img:" + type);
   pick("img:" + type);
   images.show(type);
 }
+/* ---------- blog images: the feature image */
+const featureBtn = document.createElement("button");
+featureBtn.type = "button"; featureBtn.textContent = "Feature image"; featureBtn.dataset.type = "feature";
+featureBtn.addEventListener("click", showFeature);
+$("#picker-feature").appendChild(featureBtn);
+function showFeature() {
+  $("#blog-ui").hidden = true; images.hide();
+  store.set("last", "feature");
+  pick("feature");
+  feature.show();
+}
+
 const last = store.get("last");
 if (typeof last === "string" && last.startsWith("img:") && images.types.some(t => "img:" + t.type === last)) { select(block); showImage(last.slice(4)); }
+else if (last === "feature") { select(block); showFeature(); }
 else select(block);
 </script>
 </body>

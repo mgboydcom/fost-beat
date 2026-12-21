@@ -89,6 +89,22 @@ newsletters (The Drum, Ctrl+Alt+Own, Open Tech FTW!, The AI Generation, Soirée)
 
 The themes and layouts live in `newsletter-images.js`. If the branding canvas changes, update `THEMES` there.
 
+## Feature image
+
+The **Blog images** group in the picker holds **Feature image**: the blog post's feature image, made from a photo
+at exactly 1280 × 720, with no text or logo.
+
+- **Photo:** choose a PNG, JPEG or WebP file of up to 25 MB. A photo already at 16:9 (within 2%) and at least
+  1280 pixels wide is used whole; **Crop instead** frames it. Any other photo gets a 16:9 frame, centred and as
+  large as fits: drag it (or use the arrow keys; Shift and the arrow keys resize it) to pick the part used.
+  "This will look soft" means the part used is narrower than 1280 pixels.
+- **Download image** saves a PNG for a PNG photo and a JPEG (quality 90) otherwise, named after the article
+  (`beyond-the-pilot-feature.jpg`) when the generator was opened for one, or after the photo's file name.
+- **Then set it on the post** with the Feature image tool in the ME dashboard: it drafts the alt text, adds the
+  image to the Strapi media library and sets the post's feature image. The file itself carries no alt text.
+- The sizing rules match the dashboard tool's, so it takes the file whole. Nothing leaves the browser, and the
+  photo is not kept.
+
 ## Editing a block later
 
 The first line of every snippet is a comment holding the field values
@@ -105,6 +121,8 @@ browser per block type.
 | `styles.js` | Scoped CSS for each block, copied from the FOSTBeat Blog Blocks library |
 | `newsletter-images.js` | Newsletter image themes, layouts and drawing (Canvas 2D), with no DOM beyond the canvas it is given |
 | `newsletter-ui.js` | The Newsletter images panel: newsletter choice, fields, photo frame, preview, alt text, download |
+| `feature-image.js` | Feature image sizing rules (16:9 frame, soft test, file name), with no DOM, tested by `test/feature-image.test.mjs` |
+| `feature-image-ui.js` | The Feature image panel: photo, frame, preview, download |
 | `assets/fostbeat-logo-*.svg` | FOSTBeat logo (light, dark, white), with colours written into each file |
 | `strapi/components/blog/*.json` | Strapi component schemas from the developer kit. Field keys match `blocks.js` |
 | `strapi/article-blocks-attribute.json` | The `blocks` dynamic zone attribute for the Article type |
