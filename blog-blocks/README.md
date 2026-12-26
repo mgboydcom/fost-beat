@@ -67,7 +67,7 @@ again brings back its fields. Without `doc`, the generator uses the drafts it al
 ## Newsletter images
 
 The **Newsletter images** group in the picker makes the two beehiiv images for each issue, for all five
-newsletters (The Drum, Ctrl+Alt+Own, Open Tech FTW!, The AI Generation, Soirée):
+newsletters (The Drum, Ctrl+Alt+Own, Open Tech FTW!, The Agentic Swarm, Soirée):
 
 | Image | Size and file | Fields |
 |---|---|---|
