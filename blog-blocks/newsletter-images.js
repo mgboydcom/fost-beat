@@ -29,7 +29,7 @@ export const THEMES = {
     slot: '#ffffff', slotLine: '#111525', slotInk: '#111525',
   },
   aig: {
-    name: 'The AI Generation', label: 'THE AI GENERATION', cadence: 'MONTHLY', logo: 'white', nameFont: OUTFIT, headFont: OUTFIT,
+    name: 'The Agentic Swarm', label: 'THE AGENTIC SWARM', cadence: 'MONTHLY', logo: 'white', nameFont: OUTFIT, headFont: OUTFIT,
     ground: '#6840a0', ink: '#ffffff', eyebrow: '#ede7fb', sub: '#ede7fb', pillBg: '#ffffff', pillInk: '#6840a0',
     slot: '#5a3690', slotLine: '#ede7fb', slotInk: '#ede7fb',
   },
@@ -213,8 +213,6 @@ function pill(ctx, text, rightOrLeft, bottomOrTop, { anchor, size, padX, padY, b
 /* ------------------------------------------------------------------ motifs */
 
 const BAR_HEIGHTS = [50, 100, 76, 160, 200, 120, 180, 86, 60];
-const DOT_SIZES = [6, 12, 20, 28];
-const DOT_OPACITY = [0.35, 0.55, 0.8, 1];
 
 const MOTIFS = {
   // Nine rounded beat bars, red at the foot to orange at the top, right-aligned at the top right.
@@ -251,18 +249,19 @@ const MOTIFS = {
     ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1, false);
     ctx.lineWidth = 40 * s; ctx.lineCap = 'round'; ctx.strokeStyle = g; ctx.stroke();
   },
-  // A dot grid: four right-aligned rows of seven dots, growing and darkening row by row.
+  // The swarm: three arms of agents (arrowheads) turning in to one centre, largest and brightest there.
+  // The key stays "aig" from the newsletter's first name, The AI Generation, so drafts kept in browsers still load.
   aig(ctx, W) {
-    DOT_SIZES.forEach((d, i) => {
-      const rowW = 7 * d + 6 * 10;
-      const cy = 64 + i * 40 + 15;
-      ctx.globalAlpha = DOT_OPACITY[i];
-      ctx.fillStyle = '#ede7fb';
-      for (let k = 0; k < 7; k++) {
-        ctx.beginPath(); ctx.arc(W - 64 - rowW + k * (d + 10) + d / 2, cy, d / 2, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    });
+    const cx = W - 170, cy = 174, n = 8;
+    const at = (arm, u) => { const r = 32 + u * 96, a = arm * (Math.PI * 2 / 3) + u * 2.6 + 0.4; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; };
+    for (let arm = 0; arm < 3; arm++) for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), z = 24 - u * 12, [x, y] = at(arm, u), [x2, y2] = at(arm, u - 0.02);
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(Math.atan2(y2 - y, x2 - x));
+      ctx.globalAlpha = 1 - u * 0.55; ctx.fillStyle = u < 0.3 ? '#ffffff' : '#ede7fb';
+      ctx.beginPath(); ctx.moveTo(z * 0.75, 0); ctx.lineTo(-z * 0.55, z * 0.5); ctx.lineTo(-z * 0.25, 0); ctx.lineTo(-z * 0.55, -z * 0.5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
   },
   // Concentric orange rings in the top right, and an orange-to-blue bar along the foot.
   soiree(ctx, W, H) {
