@@ -36,11 +36,15 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     #fost-api {
-      --fa-ink: #1d2433; --fa-muted: #5b6475; --fa-line: #dde1e8; --fa-bg: #ffffff; --fa-soft: #f5f7fa;
-      --fa-accent: #2563eb; --fa-mandate: #c0392b; --fa-recommend: #e08a1e; --fa-standard: #7b3fa0;
-      /* Map: the moratorium map's light-blue sea; one orange hue, light to dark, for 1, 2, 3-5 and 6+ instruments. */
-      --fa-ocean: #b5d8e2; --fa-none: #e9ecf1; --fa-n1: #f4a15c; --fa-n2: #e2701f; --fa-n3: #b9520f; --fa-n4: #7a300a;
-      --fa-eu: #1d4ed8;
+      /* Colours from the FOSTBeat style guide; token names in brackets.
+         ink (navy), muted (text-meta), line (wash-200), soft (wash-50), accent (orange-ink: links and focus ring),
+         mandate (geranium), recommend (orange), standard (cat-ai-ink). */
+      --fa-ink: #111525; --fa-muted: #5a5a5a; --fa-line: #fee0d0; --fa-bg: #ffffff; --fa-soft: #fff4ee;
+      --fa-accent: #b74413; --fa-mandate: #dd312a; --fa-recommend: #fc6200; --fa-standard: #6840a0;
+      /* Map: sky sea (cat-trends-bg), peach land (chip), then orange light to dark for 1, 2, 3-5 and 6+ instruments:
+         halfway wash-200 to orange-soft, orange, orange-ink, halfway orange-ink to navy. EU outline: the MCP & CONTEXT tag blue. */
+      --fa-ocean: #bbebfb; --fa-none: #ffe9dc; --fa-n1: #feb388; --fa-n2: #fc6200; --fa-n3: #b74413; --fa-n4: #642d1c;
+      --fa-eu: #2f4aa0;
       font-family: inherit; color: var(--fa-ink); background: var(--fa-bg);
       border: 1px solid var(--fa-line); border-radius: 10px; overflow: hidden;
       max-width: 100%; box-sizing: border-box;
@@ -58,7 +62,7 @@
     #fost-api .leaflet-tooltip { font: inherit; font-size: .8rem; line-height: 1.35; color: var(--fa-ink); }
     #fost-api .fa-views { display: flex; gap: 4px; }
     #fost-api .fa-views button { font: inherit; font-size: .75rem; padding: 4px 9px; cursor: pointer; color: var(--fa-ink);
-      background: #fff; border: 1px solid rgba(0,0,0,.25); border-radius: 4px; }
+      background: #fff; border: 1px solid var(--fa-line); border-radius: 4px; }
     #fost-api .fa-views button[aria-pressed="true"] { font-weight: 600; border-color: var(--fa-ink); }
     #fost-api .fa-tip b { display: block; font-size: .85rem; }
     #fost-api .fa-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 16px; justify-content: center;
@@ -96,7 +100,7 @@
       background: var(--fa-soft); border: 1px solid var(--fa-line); white-space: nowrap; }
     #fost-api .fa-strength { color: #fff; border: 0; font-weight: 600; }
     #fost-api .fa-strength.mandate { background: var(--fa-mandate); }
-    #fost-api .fa-strength.recommend { background: var(--fa-recommend); }
+    #fost-api .fa-strength.recommend { background: var(--fa-recommend); color: var(--fa-ink); } /* white on orange is only 3:1 */
     #fost-api .fa-strength.standard { background: var(--fa-standard); }
     #fost-api tr.fa-details > td { background: var(--fa-soft); }
     /* The table is wider than a phone, so the details stay in view while the table scrolls sideways. */

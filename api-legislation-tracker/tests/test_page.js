@@ -123,12 +123,12 @@ const server = http.createServer((req, res) => {
     await page.waitForSelector('.fa-map path.fa-c-US');
     const look = code => page.$eval('.fa-map path.fa-c-' + code, p => ({ fill: p.getAttribute('fill'), stroke: p.getAttribute('stroke') }));
     assert.ok(own('US').length >= 6, 'US has 6+');
-    assert.strictEqual((await look('US')).fill, '#7a300a');
-    assert.strictEqual((await look('FR')).fill, own('FR').length === 1 ? '#f4a15c' : (await look('FR')).fill);
-    assert.strictEqual((await look('FR')).stroke, '#1d4ed8', 'France outlined as an EU member');
-    assert.strictEqual((await look('AT')).fill, '#e9ecf1', 'Austria has nothing of its own');
-    assert.strictEqual((await look('AT')).stroke, '#1d4ed8');
-    assert.notStrictEqual((await look('NO')).stroke, '#1d4ed8', 'Norway is not an EU member');
+    assert.strictEqual((await look('US')).fill, '#642d1c');
+    assert.strictEqual((await look('FR')).fill, own('FR').length === 1 ? '#feb388' : (await look('FR')).fill);
+    assert.strictEqual((await look('FR')).stroke, '#2f4aa0', 'France outlined as an EU member');
+    assert.strictEqual((await look('AT')).fill, '#ffe9dc', 'Austria has nothing of its own');
+    assert.strictEqual((await look('AT')).stroke, '#2f4aa0');
+    assert.notStrictEqual((await look('NO')).stroke, '#2f4aa0', 'Norway is not an EU member');
     assert.ok(await page.$('.fa-map path.leaflet-interactive.fa-c-SG') === null, 'Singapore is too small for a shape');
     assert.strictEqual(await page.$$eval('.fa-map path:not([class*="fa-c-"])', d => d.length) >= 1, true, 'Singapore shown as a dot');
     const eu = own('EU').length, xx = own('XX').length;
@@ -174,7 +174,7 @@ const server = http.createServer((req, res) => {
     await page.selectOption('select[name=strength]', 'mandate');
     const us = inScopeRows.filter(r => r.country_codes === 'US' && r.obligation_strength === 'mandate').length;
     const fill = await page.$eval('.fa-map path.fa-c-US', p => p.getAttribute('fill'));
-    const want = us >= 6 ? '#7a300a' : us >= 3 ? '#b9520f' : us === 2 ? '#e2701f' : us === 1 ? '#f4a15c' : '#e9ecf1';
+    const want = us >= 6 ? '#642d1c' : us >= 3 ? '#b74413' : us === 2 ? '#fc6200' : us === 1 ? '#feb388' : '#ffe9dc';
     assert.strictEqual(fill, want);
     await page.click('button[type=reset]'); await page.waitForTimeout(50);
   });
