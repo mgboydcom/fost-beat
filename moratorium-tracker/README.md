@@ -249,6 +249,8 @@ matching, verification, retries and the report.
 - **22 Nov 2026:** official sources workflow added (OpenSpec change
   `add-moratorium-official-sources`): verification columns, Legistar watch-list, automatic
   verification by official records.
+- **30 Dec 2026:** map and page recoloured to the FOSTBeat style guide, matching the API legislation
+  tracker (sky-blue sea, navy text, orange links, status colours from the guide).
 
 ## Open items
 

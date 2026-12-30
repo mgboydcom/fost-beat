@@ -33,12 +33,17 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <style>
     #fost-mora {
-      --fm-ink: #1d2433; --fm-muted: #5b6475; --fm-line: #dde1e8; --fm-bg: #ffffff;
-      --fm-adopted: #c0392b; --fm-proposed: #e08a1e; --fm-extended: #7b3fa0;
-      --fm-lifted: #2e8b57; --fm-rejected: #6b7280; --fm-other: #2563eb;
-      --fm-ban: #7f1d1d; --fm-paused: #be185d;
-      --fm-ocean: #b5d8e2;                                   /* shown beyond the edge of the world */
-      --fm-tiles: saturate(.85) brightness(1.05) contrast(.95);
+      /* Colours from the FOSTBeat style guide, matching ../api-legislation-tracker/index.html; token names in brackets.
+         ink (navy), muted (text-meta), line (wash-200), soft (wash-50), accent (orange-ink: links and focus ring). */
+      --fm-ink: #111525; --fm-muted: #5a5a5a; --fm-line: #fee0d0; --fm-bg: #ffffff; --fm-soft: #fff4ee;
+      --fm-accent: #b74413;
+      /* Statuses: adopted (geranium), proposed (orange-soft), extended (cat-ai-ink), lifted (cat-resilience-ink),
+         rejected (text-meta), other (cloud tag blue), ban (halfway orange-ink to navy), paused (no-code tag pink). */
+      --fm-adopted: #dd312a; --fm-proposed: #fe8540; --fm-extended: #6840a0;
+      --fm-lifted: #156d61; --fm-rejected: #5a5a5a; --fm-other: #1b5a92;
+      --fm-ban: #642d1c; --fm-paused: #962766;
+      --fm-ocean: #bbebfb;                                   /* cat-trends-bg; shown beyond the edge of the world */
+      --fm-tiles: saturate(1.05) brightness(1.12);           /* turns OpenStreetMap's sea (#aad3df) into --fm-ocean */
       font-family: inherit; color: var(--fm-ink); background: var(--fm-bg);
       border: 1px solid var(--fm-line); border-radius: 10px; overflow: hidden;
       max-width: 100%; box-sizing: border-box;
@@ -68,22 +73,22 @@
     #fost-mora .fm-scroll { max-height: 520px; overflow: auto; border-top: 1px solid var(--fm-line); }
     #fost-mora table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: .84rem; }
     #fost-mora th, #fost-mora td { text-align: left; vertical-align: top; padding: 7px 10px; border-bottom: 1px solid var(--fm-line); }
-    #fost-mora thead th { position: sticky; top: 0; background: #f4f6f9; z-index: 1; font-size: .75rem; white-space: nowrap; }
+    #fost-mora thead th { position: sticky; top: 0; background: var(--fm-soft); z-index: 1; font-size: .75rem; white-space: nowrap; }
     #fost-mora thead th button { all: unset; cursor: pointer; font-weight: 600; }
-    #fost-mora thead th button:focus-visible { outline: 2px solid var(--fm-other); outline-offset: 2px; }
+    #fost-mora thead th button:focus-visible { outline: 2px solid var(--fm-accent); outline-offset: 2px; }
     #fost-mora thead th[aria-sort="ascending"] button::after { content: " ▲"; font-size: .65rem; }
     #fost-mora thead th[aria-sort="descending"] button::after { content: " ▼"; font-size: .65rem; }
     #fost-mora td.fm-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
     #fost-mora .fm-sub { display: block; color: var(--fm-muted); font-size: .75rem; margin-top: 2px; }
     #fost-mora .fm-tag { display: inline-block; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
       color: #fff; font-size: .72rem; font-weight: 600; text-transform: capitalize; }
-    #fost-mora td a { color: var(--fm-other); }
+    #fost-mora td a, #fost-mora .fm-pop a { color: var(--fm-accent); }
     #fost-mora .fm-empty { padding: 20px 16px; color: var(--fm-muted); }
     @media (max-width: 600px) {
       #fost-mora .fm-head, #fost-mora .fm-filters, #fost-mora .fm-tablebar, #fost-mora .fm-foot { padding-left: 12px; padding-right: 12px; }
       #fost-mora .fm-tablebar label { flex-basis: 100%; }
     }
-    /* Soften the basemap (keeps the light-blue sea, tones down roads and parks) so the markers stand out. */
+    /* Soften the basemap (keeps the sky-blue sea, tones down roads and parks) so the markers stand out. */
     #fost-mora .leaflet-tile-pane { filter: var(--fm-tiles); }
     #fost-mora .fm-foot { padding: 8px 16px; font-size: .75rem; color: var(--fm-muted);
       border-top: 1px solid var(--fm-line); }
@@ -137,6 +142,11 @@
     function colorFor(type) {
       var key = KNOWN.indexOf(type) >= 0 ? type : 'other';
       return css.getPropertyValue('--fm-' + key).trim();
+    }
+
+    // White text on orange is too faint to read, so the proposed label uses the dark ink.
+    function tagStyle(type) {
+      return 'background:' + colorFor(type) + (type === 'proposed' ? ';color:' + css.getPropertyValue('--fm-ink').trim() : '');
     }
 
     // One copy of the world only: no wrapping and no panning past its edges. On wide screens any
@@ -263,7 +273,7 @@
         : String(row.verified_by).toLowerCase() === 'official'
           ? 'verified: official source' + (official ? ' (<a href="' + esc(official) + '" target="_blank" rel="noopener">record ↗</a>)' : '')
           : 'verified';
-      return '<span class="fm-tag" style="background:' + colorFor(row.action_type) + '">' + esc(row.action_type) + '</span>' +
+      return '<span class="fm-tag" style="' + tagStyle(row.action_type) + '">' + esc(row.action_type) + '</span>' +
         '<span class="fm-meta">' + check + '</span>' +
         (dates.length ? '<dl>' + dates.join('') + '</dl>' : '') +
         (row.summary ? '<p>' + esc(row.summary) + '</p>' : '') +
@@ -346,7 +356,7 @@
       { key: 'place', label: 'Place', value: function (r) { return place(r).toLowerCase(); },
         cell: function (r) { return esc(place(r)) + (r.level ? '<span class="fm-sub">' + esc(r.level) + '</span>' : ''); } },
       { key: 'action_type', label: 'Status', value: function (r) { var i = KNOWN.indexOf(r.action_type); return i < 0 ? 99 : i; },
-        cell: function (r) { return '<span class="fm-tag" style="background:' + colorFor(r.action_type) + '">' + esc(r.action_type) + '</span>'; } },
+        cell: function (r) { return '<span class="fm-tag" style="' + tagStyle(r.action_type) + '">' + esc(r.action_type) + '</span>'; } },
       { key: 'headline', label: 'What happened', value: function (r) { return String(r.headline || r.scope || '').toLowerCase(); },
         cell: function (r) {
           var src = safeUrl(r.source_url), text = r.headline || 'Source';
